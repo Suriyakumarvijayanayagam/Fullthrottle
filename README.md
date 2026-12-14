@@ -1,5 +1,7 @@
 # FullThrottle v0.8
 
+How it works: [docs/BLUEPRINT.md](docs/BLUEPRINT.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+
 Small local models are held back by their settings, not their size. FullThrottle finds and
 fixes the setup traps, and now **thinks only when a question needs it**, for any local agent.
 

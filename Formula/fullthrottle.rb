@@ -5,7 +5,7 @@
 class Fullthrottle < Formula
   desc "Get full capacity from small local LLMs: doctor, smart-thinking proxy, safe server setup"
   homepage "https://github.com/Suriyakumarvijayanayagam/Fullthrottle"
-  url "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/archive/refs/tags/v0.8.0.tar.gz"
+  url "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/archive/refs/tags/v0.8.1.tar.gz"
   sha256 "REPLACE_WITH_SHA256_OF_THE_TAG_TARBALL"
   license "MIT"
   head "https://github.com/Suriyakumarvijayanayagam/Fullthrottle.git", branch: "main"

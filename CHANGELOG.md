@@ -1,0 +1,65 @@
+# Changelog
+
+All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
+for history; v0.8.0 is the first public release.
+
+## v0.8.1 — 2026-12-14
+
+- CI and release workflows use `macos-latest`; GitHub would not start `macos-14` runners for this account.
+- Added `CHANGELOG.md` and `docs/BLUEPRINT.md` (architecture, request flow, components, results, limits).
+- Archived on Zenodo for a citable DOI.
+
+## v0.8.0 — 2026-12-14 (first public release)
+
+- `fullthrottle mcp`: a Model Context Protocol server over stdio with `local_models`, `ask_local` and `local_doctor`.
+- Claude Code plugin in `plugin/` (MCP server, `local-models` skill, `/fullthrottle:local-doctor`), marketplace file at `.claude-plugin/marketplace.json`.
+- CI validates the plugin with `claude plugin validate --strict`.
+- Fix: the doctor read Ollama's context before any model was loaded and warned about the 4,096 default by mistake.
+- Paper, raw experiment data and reports included in `docs/` and `experiments/`.
+
+## v0.7
+
+- `serve` sets `--prompt-cache-size 0`, avoiding mlx-lm 0.32's "Sequence has an empty prompt" crash when replies are continued; each added flag is printed with its reason.
+- Clear proxy errors (server down, crashed, slow) with the command that fixes them; the proxy re-queries models if the server starts later.
+- One retry on connection errors and HTTP 5xx.
+- `doctor --share`: an anonymous result card for the community results form.
+- `serve --draft-model` (experimental speculative decoding; skipped for Qwen3.5).
+- GitHub Actions CI and release builds; Homebrew formula.
+
+## v0.6.1
+
+- Cut-off replies return `finish_reason: "length"` and `cut_off: true`.
+- Probe-agreement stop off by default (`--stable 0`).
+- After thinking, the answer may use the rest of `--max-total`.
+
+## v0.6
+
+- Default router `escalate`: answer fast without thinking, give more room only if cut off (`--escalate extend|think`).
+
+## v0.5.1
+
+- Native Ollama backend for the proxy, `doctor` and `ask`; Ollama context check.
+
+## v0.5
+
+- `proxy`: an OpenAI-compatible server with smart thinking, answer cache and streaming.
+
+## v0.4.1
+
+- The doctor checks the Python that actually runs MLX; an old system Python is a warning.
+
+## v0.4
+
+- Rust port (doctor, serve, ask); first Mojo 4-bit kernel.
+
+## v0.3
+
+- Doctor and serve (Python).
+
+## v0.2
+
+- Budget extension and recovery of cut-off replies.
+
+## v0.1
+
+- Benchmark harness, baseline and self-consistency.
