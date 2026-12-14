@@ -132,7 +132,8 @@ The binary must be on your `PATH` (Homebrew, a release download, or `cargo insta
 - **`serve --draft-model` (experimental):** passes a small draft model to mlx-lm for speculative decoding
   (`--num-draft-tokens N`). Skipped for Qwen3.5 with a note, because mlx-lm 0.32 doesn't support it there.
 - **Releases:** GitHub Actions run the tests on Linux and macOS; tagging `v*` builds binaries for macOS
-  arm64 and Linux. A Homebrew formula is in `Formula/`.
+  arm64 and Linux. The Homebrew formula lives in the tap
+  [homebrew-fullthrottle](https://github.com/Suriyakumarvijayanayagam/homebrew-fullthrottle).
 
 ## Changes in v0.6.1
 
@@ -158,9 +159,12 @@ The binary must be on your `PATH` (Homebrew, a release download, or `cargo insta
 ## Install
 
 ```bash
-brew install Suriyakumarvijayanayagam/fullthrottle/fullthrottle   # once the tap is published
-# or download a binary from the GitHub release, or build it:
+brew install Suriyakumarvijayanayagam/fullthrottle/fullthrottle
 ```
+
+Or download a binary for macOS arm64 or Linux x86_64 from the
+[Releases page](https://github.com/Suriyakumarvijayanayagam/Fullthrottle/releases), or build it with
+`cargo install --path rust`.
 
 ## Build
 
