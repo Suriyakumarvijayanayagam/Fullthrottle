@@ -11,7 +11,6 @@ for history; v0.8.0 is the first public release.
 
 - CI and release workflows use `macos-latest`; GitHub would not start `macos-14` runners for this account.
 - Added `CHANGELOG.md` and `docs/BLUEPRINT.md` (architecture, request flow, components, results, limits).
-- Archived on Zenodo for a citable DOI.
 
 ## v0.8.0 — 2026-12-14 (first public release)
 
