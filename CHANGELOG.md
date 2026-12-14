@@ -5,7 +5,7 @@ for history; v0.8.0 is the first public release.
 
 ## v0.8.2 — 2026-12-14
 
-- Homebrew tap is the only formula; first Zenodo-archived release.
+- The Homebrew tap (Suriyakumarvijayanayagam/homebrew-fullthrottle) is the only formula, installing prebuilt binaries; first release archived on Zenodo.
 
 ## v0.8.1 — 2026-12-14
 

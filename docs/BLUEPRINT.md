@@ -193,7 +193,7 @@ The clever ideas failed; the simple one that survived is why the result is belie
 - [x] Public repo with raw data; v0.8.0 tagged.
 - [ ] Mac binary in the release (GitHub macOS runner, or built locally).
 - [ ] Zenodo DOI (v0.8.1), DOI on the paper's title page.
-- [ ] Homebrew tap with the release checksum.
+- [x] Homebrew tap with the release checksum.
 - [ ] mlx-lm bug report from `MLX_BUG.md`.
 - [ ] Ollama "Community Integrations" PR; MLX contribution.
 - [ ] Article update; launch posts (Medium, r/LocalLLaMA, r/ollama, Show HN, LinkedIn).
