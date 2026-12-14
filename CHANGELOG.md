@@ -3,9 +3,13 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
+## v0.8.3 — 2026-12-14
+
+- First release archived on Zenodo (no code changes).
+
 ## v0.8.2 — 2026-12-14
 
-- The Homebrew tap (Suriyakumarvijayanayagam/homebrew-fullthrottle) is the only formula, installing prebuilt binaries; first release archived on Zenodo.
+- The Homebrew tap (Suriyakumarvijayanayagam/homebrew-fullthrottle) is the only formula, installing prebuilt binaries.
 
 ## v0.8.1 — 2026-12-14
 

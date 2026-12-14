@@ -191,7 +191,7 @@ The clever ideas failed; the simple one that survived is why the result is belie
 - [x] v0.7 tool polish and v0.8 MCP server + Claude Code plugin, verified on the M1.
 - [x] Paper written (12 pages, 4 figures, 7 appendices).
 - [x] Public repo with raw data; v0.8.0 tagged.
-- [ ] Mac binary in the release (GitHub macOS runner, or built locally).
+- [x] Mac binary in the release (GitHub macOS runner, or built locally).
 - [ ] Zenodo DOI (v0.8.1), DOI on the paper's title page.
 - [x] Homebrew tap with the release checksum.
 - [ ] mlx-lm bug report from `MLX_BUG.md`.
