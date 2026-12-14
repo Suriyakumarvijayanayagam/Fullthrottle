@@ -3,6 +3,10 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
+## v0.8.2 — 2026-12-14
+
+- Homebrew tap is the only formula; first Zenodo-archived release.
+
 ## v0.8.1 — 2026-12-14
 
 - CI and release workflows use `macos-latest`; GitHub would not start `macos-14` runners for this account.
