@@ -1,0 +1,5 @@
+fullthrottle proxy listening on http://127.0.0.1:8090/v1  (upstream http://127.0.0.1:8080/v1)
+point your agent's OpenAI base URL here; Ctrl-C to stop
+[fullthrottle] hard / extended: think 0 + answer 2692 + overhead 0 tokens, 155.8s, probes []
+[fullthrottle] hard / extended: think 0 + answer 1519 + overhead 0 tokens, 89.2s, probes []
+[fullthrottle] easy / direct: think 0 + answer 1007 + overhead 0 tokens, 55.0s, probes []

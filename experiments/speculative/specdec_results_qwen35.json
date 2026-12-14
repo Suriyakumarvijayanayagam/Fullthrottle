@@ -1,0 +1,42 @@
+[
+  {
+    "pair": "qwen35",
+    "prompt": 0,
+    "baseline_tps": 23.1,
+    "tokens": 200,
+    "k2": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'}).",
+    "k4": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'})."
+  },
+  {
+    "pair": "qwen35",
+    "prompt": 1,
+    "baseline_tps": 23.1,
+    "tokens": 200,
+    "k2": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'}).",
+    "k4": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'})."
+  },
+  {
+    "pair": "qwen35",
+    "prompt": 2,
+    "baseline_tps": 23.0,
+    "tokens": 124,
+    "k2": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'}).",
+    "k4": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'})."
+  },
+  {
+    "pair": "qwen35",
+    "prompt": 3,
+    "baseline_tps": 23.1,
+    "tokens": 200,
+    "k2": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'}).",
+    "k4": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'})."
+  },
+  {
+    "pair": "qwen35",
+    "prompt": 4,
+    "baseline_tps": 23.1,
+    "tokens": 200,
+    "k2": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'}).",
+    "k4": "ERROR: ValueError: Speculative decoding requires a trimmable prompt cache (got {'ArraysCache'})."
+  }
+]

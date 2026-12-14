@@ -1,0 +1,247 @@
+{
+  "summary": {
+    "model": "mlx-community/Qwen3.5-4B-4bit",
+    "dataset": "gsm8k",
+    "strategy": "baseline",
+    "n": 1,
+    "sampling": {
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      }
+    },
+    "questions": 20,
+    "accuracy": 0.95,
+    "total_tokens": 7212,
+    "model_seconds": 403.1,
+    "wall_seconds": 403.1,
+    "tokens_per_second": 17.9,
+    "avg_samples": 1.0
+  },
+  "rows": [
+    {
+      "q": 1,
+      "gold": "16",
+      "pred": "16",
+      "samples": [
+        "16"
+      ],
+      "correct": true,
+      "tokens": 309,
+      "seconds": 17.76
+    },
+    {
+      "q": 2,
+      "gold": "240",
+      "pred": "240",
+      "samples": [
+        "240"
+      ],
+      "correct": true,
+      "tokens": 199,
+      "seconds": 11.19
+    },
+    {
+      "q": 3,
+      "gold": "80",
+      "pred": "80",
+      "samples": [
+        "80"
+      ],
+      "correct": true,
+      "tokens": 331,
+      "seconds": 18.21
+    },
+    {
+      "q": 4,
+      "gold": "15",
+      "pred": "15",
+      "samples": [
+        "15"
+      ],
+      "correct": true,
+      "tokens": 806,
+      "seconds": 44.09
+    },
+    {
+      "q": 5,
+      "gold": "91",
+      "pred": "91",
+      "samples": [
+        "91"
+      ],
+      "correct": true,
+      "tokens": 486,
+      "seconds": 27.14
+    },
+    {
+      "q": 6,
+      "gold": "22",
+      "pred": "22",
+      "samples": [
+        "22"
+      ],
+      "correct": true,
+      "tokens": 208,
+      "seconds": 11.74
+    },
+    {
+      "q": 7,
+      "gold": "8",
+      "pred": "8",
+      "samples": [
+        "8"
+      ],
+      "correct": true,
+      "tokens": 329,
+      "seconds": 18.46
+    },
+    {
+      "q": 8,
+      "gold": "11",
+      "pred": "11",
+      "samples": [
+        "11"
+      ],
+      "correct": true,
+      "tokens": 224,
+      "seconds": 12.54
+    },
+    {
+      "q": 9,
+      "gold": "25",
+      "pred": "25",
+      "samples": [
+        "25"
+      ],
+      "correct": true,
+      "tokens": 303,
+      "seconds": 17.03
+    },
+    {
+      "q": 10,
+      "gold": "482",
+      "pred": "482",
+      "samples": [
+        "482"
+      ],
+      "correct": true,
+      "tokens": 380,
+      "seconds": 21.17
+    },
+    {
+      "q": 11,
+      "gold": "4",
+      "pred": "4",
+      "samples": [
+        "4"
+      ],
+      "correct": true,
+      "tokens": 188,
+      "seconds": 10.67
+    },
+    {
+      "q": 12,
+      "gold": "14",
+      "pred": "14",
+      "samples": [
+        "14"
+      ],
+      "correct": true,
+      "tokens": 241,
+      "seconds": 13.51
+    },
+    {
+      "q": 13,
+      "gold": "18",
+      "pred": "18",
+      "samples": [
+        "18"
+      ],
+      "correct": true,
+      "tokens": 431,
+      "seconds": 23.91
+    },
+    {
+      "q": 14,
+      "gold": "12",
+      "pred": "12",
+      "samples": [
+        "12"
+      ],
+      "correct": true,
+      "tokens": 211,
+      "seconds": 12.46
+    },
+    {
+      "q": 15,
+      "gold": "319",
+      "pred": "118",
+      "samples": [
+        "118"
+      ],
+      "correct": false,
+      "tokens": 597,
+      "seconds": 33.15
+    },
+    {
+      "q": 16,
+      "gold": "2",
+      "pred": "2",
+      "samples": [
+        "2"
+      ],
+      "correct": true,
+      "tokens": 271,
+      "seconds": 15.33
+    },
+    {
+      "q": 17,
+      "gold": "72",
+      "pred": "72",
+      "samples": [
+        "72"
+      ],
+      "correct": true,
+      "tokens": 420,
+      "seconds": 23.55
+    },
+    {
+      "q": 18,
+      "gold": "9500",
+      "pred": "9500",
+      "samples": [
+        "9500"
+      ],
+      "correct": true,
+      "tokens": 484,
+      "seconds": 27.09
+    },
+    {
+      "q": 19,
+      "gold": "15",
+      "pred": "15",
+      "samples": [
+        "15"
+      ],
+      "correct": true,
+      "tokens": 340,
+      "seconds": 19.1
+    },
+    {
+      "q": 20,
+      "gold": "54",
+      "pred": "54",
+      "samples": [
+        "54"
+      ],
+      "correct": true,
+      "tokens": 454,
+      "seconds": 25.03
+    }
+  ]
+}

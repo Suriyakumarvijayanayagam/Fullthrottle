@@ -1,0 +1,92 @@
+[
+  {
+    "pair": "qwen3",
+    "prompt": 0,
+    "baseline_tps": 24.6,
+    "tokens": 200,
+    "k2": {
+      "tps": 32.2,
+      "speedup": 1.31,
+      "accept_rate": 0.64,
+      "identical_output": true
+    },
+    "k4": {
+      "tps": 44.0,
+      "speedup": 1.79,
+      "accept_rate": 0.78,
+      "identical_output": true
+    }
+  },
+  {
+    "pair": "qwen3",
+    "prompt": 1,
+    "baseline_tps": 24.1,
+    "tokens": 200,
+    "k2": {
+      "tps": 30.0,
+      "speedup": 1.24,
+      "accept_rate": 0.61,
+      "identical_output": false
+    },
+    "k4": {
+      "tps": 37.1,
+      "speedup": 1.54,
+      "accept_rate": 0.73,
+      "identical_output": false
+    }
+  },
+  {
+    "pair": "qwen3",
+    "prompt": 2,
+    "baseline_tps": 24.7,
+    "tokens": 142,
+    "k2": {
+      "tps": 27.0,
+      "speedup": 1.09,
+      "accept_rate": 0.56,
+      "identical_output": false
+    },
+    "k4": {
+      "tps": 28.9,
+      "speedup": 1.17,
+      "accept_rate": 0.65,
+      "identical_output": false
+    }
+  },
+  {
+    "pair": "qwen3",
+    "prompt": 3,
+    "baseline_tps": 24.3,
+    "tokens": 200,
+    "k2": {
+      "tps": 24.8,
+      "speedup": 1.02,
+      "accept_rate": 0.53,
+      "identical_output": false
+    },
+    "k4": {
+      "tps": 25.2,
+      "speedup": 1.04,
+      "accept_rate": 0.6,
+      "identical_output": false
+    }
+  },
+  {
+    "pair": "qwen3",
+    "prompt": 4,
+    "baseline_tps": 25.1,
+    "tokens": 200,
+    "k2": {
+      "tps": 31.9,
+      "speedup": 1.27,
+      "accept_rate": 0.64,
+      "identical_output": true
+    },
+    "k4": {
+      "tps": 40.3,
+      "speedup": 1.6,
+      "accept_rate": 0.76,
+      "identical_output": true
+    }
+  }
+]

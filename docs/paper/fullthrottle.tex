@@ -1,0 +1,418 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,amsmath,amssymb,graphicx,microtype,xcolor}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{2em}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\title{Small Local Models Are Under-Budgeted, Not Weak:\\ A Harness for 4B Reasoning Models on an 8\,GB Laptop}
+\author{Suriya Kumar Vijayanayagam\\ \small Independent researcher \quad \url{https://github.com/Suriyakumarvijayanayagam/Fullthrottle}}
+\date{December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+People who run small language models on their own laptops often conclude that the models are weak. We show that on an Apple M1 MacBook Air with 8\,GB of memory, much of the gap comes from settings rather than model size. With Qwen3.5-4B (4-bit, MLX), every failure on 56 hard integer-answer MATH-500 problems at a 4,096-token output limit was a reply that ran out of tokens; every reply that finished was correct. Raising the limit to 8,192 tokens lifted accuracy from 71.4\% to 87.5\% (exact McNemar $p = 0.012$). We also document a ``no-think'' mode that still thinks (312 tokens instead of 4 for a one-number answer) and a GPU memory crash fixed by smaller prefill steps. Building on the cut-off finding, we release \emph{FullThrottle}, an open-source harness: a setup doctor and an OpenAI-compatible proxy that answers without thinking first and gives more room only when a reply is cut off. On 20 MATH problems this scored 85\%, against 70\% never thinking and 60\% always thinking, breaking no question that another mode solved; with 20 questions these differences are not statistically significant. FullThrottle also runs as a Model Context Protocol server and a Claude Code plugin, so agents such as Claude can check and query the user's local model. We report the ideas that failed: a model-rated difficulty router, an early-stop rule based on agreeing probes, and capping the thinking phase.
+\par\smallskip\noindent\textbf{Keywords:} local language models, test-time compute, token budgets, reasoning models, harness engineering, Apple Silicon, Model Context Protocol
+\end{abstract}
+
+\section{Introduction}
+Small open models such as Qwen3.5-4B fit in the memory of an ordinary laptop, yet local users often report that they are slow, inconsistent or weak at reasoning. Much of the discussion focuses on model size and quantization. We ask a narrower question: on one fixed, modest machine, how much accuracy is lost to the way the model is run?
+
+The answer depends on what has been called \emph{harness engineering}: the tools, limits and feedback loops around a model, as opposed to the model itself. Reasoning models trained to think at length are especially sensitive to one part of the harness, the output-token limit, because a reply that runs out of tokens before its final line has no answer at all.
+
+Our contributions are:
+\begin{enumerate}
+\item An account of the problems a local user meets, traced to their causes, with a fix for each (Section~\ref{sec:story}).
+\item A measurement on 56 hard MATH-500 problems showing that, at a common 4,096-token limit, all failures were cut-offs and all finished replies were correct; doubling the limit fixed 10 of 16 failures ($p = 0.012$).
+\item Four setup traps found on an 8\,GB M1 machine: a thinking switch that is easy to set wrongly, a GPU memory crash, a server crash when continuing cut-off replies, and a tool checking the wrong Python (Section~\ref{sec:traps}).
+\item \emph{FullThrottle}, an MIT-licensed harness (a Rust binary) with a setup doctor and an escalating proxy that any OpenAI-compatible agent can use unchanged (Section~\ref{sec:tool}).
+\item An MCP server and Claude Code plugin that expose the doctor and the escalating policy as tools for agents (Section~\ref{sec:mcp}).
+\item Negative results, including two ways of deciding when to think that did not work (Section~\ref{sec:failed}).
+\end{enumerate}
+
+\section{Related work}
+\textbf{Test-time compute.} Spending more computation at inference can improve reasoning, and the best way to spend it depends on how hard the question is~\cite{snell}. Self-consistency samples several answers and votes~\cite{selfconsistency}. s1 controls thinking length directly with \emph{budget forcing}, ending the thinking early or extending it by appending ``Wait''~\cite{s1}. Qwen3 builds a thinking mode, a non-thinking mode and a thinking budget into one model family~\cite{qwen3}. Our escalate policy is a simple per-question allocation of this kind, decided by one observable event: whether the reply was cut off.
+
+\textbf{Overthinking.} Long-reasoning models spend far more tokens than needed on easy problems, with little gain in accuracy~\cite{overthinking}. We see the same effect on a 4B model (312 tokens instead of 4) and address it at serving time rather than by training.
+
+\textbf{Running models on small machines.} Weight-only 4-bit quantization makes billion-parameter models fit on edge devices, where decoding is limited by memory size and bandwidth~\cite{awq}. Speculative decoding uses a small draft model to propose several tokens that the large model verifies in one pass~\cite{specdec}. We measure both on an 8\,GB laptop and find that, once quantized, the remaining losses come from configuration rather than kernels.
+
+\section{From the starting problem to the fixes}
+\label{sec:story}
+This work started from a common complaint. Running Qwen3.5-9B on the MacBook Air, the model was slow, seemed far weaker than its benchmark scores, and sometimes even claimed it was not running locally (models describe themselves from training data, not from where they run). We traced the complaint to five separate problems. Table~\ref{tab:story} summarizes each one, what caused it, and how FullThrottle addresses it; the following sections give the evidence.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{2.6cm}p{4.2cm}p{4.0cm}p{3.6cm}}
+\toprule
+Problem & Cause found & Fix & Evidence \\
+\midrule
+Slow replies & Decoding reads every weight for every token, so speed is about memory bandwidth $\div$ model size; a 9B model barely fits in 8\,GB & Use a 4B 4-bit model (3.0\,GB); \texttt{serve} picks memory-safe flags & 23.1 tokens/s, near the 68.25\,GB/s $\div$ 3.0\,GB bound (\S\ref{app:spec}) \\
+Overthinking simple questions & Thinking is on by default, and asking for no thinking in the prompt does not turn it off & Send the template switch; the proxy answers without thinking first & 312 $\rightarrow$ 4 tokens for one number (\S\ref{sec:traps}) \\
+Weak on hard problems & Long reasoning runs out of output tokens and ends with no answer & Escalate: give more room only to replies that are cut off (budgeting) & 71.4\% $\rightarrow$ 87.5\% at 8k, $p = 0.012$; escalate 85\% vs 70\% (\S\ref{sec:cutoff}, \S\ref{sec:modes}) \\
+Crashes on 8\,GB & GPU memory spikes on long prompts; a server bug when continuing a cached reply & \texttt{-{}-prefill-step-size 512}, \texttt{-{}-prompt-cache-size 0}, clear errors, one retry & No recurrence in later runs (\S\ref{sec:traps}, App.~\ref{app:crash}) \\
+Hard to diagnose & Each trap is silent: no error, just worse answers & Doctor: measures each setting and prints the fix; MCP tools for agents & Real checks on the M1 (\S\ref{sec:tool}) \\
+\bottomrule
+\end{tabular}
+\caption{The problems we started from and how each was addressed.}
+\label{tab:story}
+\end{table}
+
+\textbf{Budgeting rather than shrinking the prompt.} Our first idea for overthinking was to cut input tokens, for example by compressing prompts. Measuring where tokens went changed the plan: on simple questions almost all tokens were thinking output (312 tokens for a one-number answer that needs 4), and on hard questions the losses came from output that ran out. We therefore budget output tokens per question instead of changing tokenization: a short no-thinking attempt first, more room only when the reply is cut off.
+
+\textbf{Caching.} Two caches matter here. mlx-lm's prompt cache reuses the processed prompt between requests; we turn it off by default because it triggers the crash above when a reply is continued, which costs re-processing the prompt on each continuation. The proxy has its own optional answer cache (\texttt{-{}-cache}, the 256 most recent requests) that returns a stored answer for an identical repeated request. We did not measure either cache's effect on speed.
+
+\section{Setup}
+\textbf{Hardware.} MacBook Air, Apple M1, 8\,GB unified memory, 256\,GB SSD. The M1's memory bandwidth is 68.25\,GB/s. All runs used AC power with sleep disabled, a swap guard that paused runs above 4\,GB of swap, and a minimum of 35\,GB free disk.
+
+\textbf{Model and server.} \texttt{mlx-community/Qwen3.5-4B-4bit} served by \texttt{mlx\_lm.server} (mlx-lm 0.32.2) through its OpenAI-compatible API. Sampling followed the model card's thinking preset (temperature 1.0, top-$p$ 0.95, top-$k$ 20, min-$p$ 0, presence penalty 1.5) unless stated.
+
+\textbf{Data.} MATH-500~\cite{math500} filtered to problems with integer answers (311 of 500), sampled with a fixed seed: 56 problems for the budget study and 20 for the harness comparison. GSM8K~\cite{gsm8k}: 20 test problems, fixed seed. Answers were extracted from the final line and compared after normalization. A reply that ran out of tokens without a final answer was scored as wrong.
+
+\textbf{Statistics.} Modes were compared on the same questions with the exact two-sided McNemar test. Questions, seeds, budgets and scoring rules were fixed before each run and not changed after seeing results.
+
+\section{Finding 1: failures are cut-offs}
+\label{sec:cutoff}
+Table~\ref{tab:budget} shows the budget study. At 4,096 output tokens the model answered 40 of 56 problems correctly. All 16 failures were cut-offs, and those cut-off replies used 64\% of all generated tokens. All 40 replies that finished were correct. At 8,192 tokens, 10 of the 16 were fixed and 1 previously correct question broke (49/56, $p = 0.012$). The gain came from the hardest problems: level-5 accuracy rose from 5/15 to 12/15 and level 4 from 11/15 to 13/15 (Figure~\ref{fig:levels}).
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_levels.pdf}
+\caption{Correct answers by MATH difficulty level at two output limits (56 problems, same model and machine). Raising the limit helped only where replies were being cut off: levels 4 and 5.}
+\label{fig:levels}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Run (56 MATH problems) & Correct & Cut-offs & vs.\ 4k \\
+\midrule
+4,096-token limit & 40 (71.4\%) & 16 & -- \\
+8,192-token limit & 49 (87.5\%) & -- & 10 fixed, 1 broken, $p = 0.012$ \\
+4,096 + continue cut-off replies & 49 (87.5\%) & 6 still unfinished & 9 fixed, 0 broken, $p = 0.004$ \\
+\bottomrule
+\end{tabular}
+\caption{Output-limit study. Continuing only the 16 cut-off replies up to the same total budget fixed 9 of them and broke none; it tied simply raising the limit (49/56 each, $p = 1.0$).}
+\label{tab:budget}
+\end{table}
+
+Both fixes are cheap compared with sampling more answers. Raising the limit cost 40\% more tokens and 25\% more time than the 4,096 run; continuing the cut-off replies cost 39\% more tokens and 52\% more time, because each continuation re-processed its prompt. Continuing is therefore not a better method than a larger limit, only an equal one; we report this because it was our own first idea. The remaining ceiling is real: 4 problems (q28, q31, q47, q48) were wrong under both fixes, and 5 replies still ran out at 8,192 tokens.
+
+The cost per reply is time: an 8,192-token reply took about 7.5 minutes (454--457\,s measured). This motivates spending long budgets only on the questions that need them.
+
+For comparison, self-consistency with 5 votes~\cite{selfconsistency} did not help on 20 GSM8K problems: 95\% for one sample (7,212 tokens) and 95\% for five (25,306 tokens, 3.5$\times$ the cost).
+
+\section{Finding 2: setup traps}
+\label{sec:traps}
+\textbf{A ``no-think'' mode that thinks.} Qwen3.5 thinks by default. Asking for no thinking in the prompt is not enough: on a one-number question the model used 312 tokens with thinking and 4 tokens with the template switch \texttt{enable\_thinking: false} (78$\times$). An earlier measurement on a multiplication question gave 1,160 tokens versus 142. On Ollama, \texttt{qwen3:1.7b} used 598 tokens versus 4.
+
+\textbf{The wrong Python.} macOS's system Python 3.9 can only install mlx-lm 0.29.1, which cannot load Qwen3.5, so the server must run from a newer virtual environment (we used Python 3.12). Our doctor first checked the system \texttt{python3} (3.9, without mlx-lm) instead of the virtual environment that runs the server, and reported a failure on a working setup. It now looks for an explicit path, an active or local virtual environment, and only then the system Python, and treats an old system Python as a warning.
+
+\textbf{GPU memory crash.} On 8\,GB, long prompts crashed the server with a Metal ``Insufficient Memory'' error. Processing the prompt in steps of 512 tokens (\texttt{-{}-prefill-step-size 512}) instead of the default 2,048 removed the crash.
+
+\textbf{Defaults that truncate silently.} Ollama's default context window is 4,096 tokens and covers both prompt and reply, so a long reasoning reply can run past it; the doctor reads the loaded model's context and the proxy requests 8,192. Client timeouts are a second silent limit: an 8,192-token reply took 454--457\,s on the M1, longer than many clients wait, so FullThrottle uses a 30-minute timeout.
+
+\textbf{Server crash when continuing a reply.} Continuing a cut-off reply means sending the prompt plus the partial reply back to the server. With mlx-lm's prompt cache enabled, this raised \texttt{ValueError: Sequence N has an empty prompt} once the whole new prompt was already cached, and generation stopped. Disabling the cache (\texttt{-{}-prompt-cache-size 0}) avoided it in all later runs, at the cost of re-processing the prompt.
+
+\section{FullThrottle}
+\label{sec:tool}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\small, node distance=4mm and 9mm,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, fill=white},
+  ft/.style={box, fill=blue!6, draw=blue!50!black},
+  arr/.style={-{Stealth[length=2mm]}, black!65}]
+\node[box, text width=2.5cm] (agents) {Agents and apps\\{\scriptsize (OpenAI SDK, CLI agents, Open WebUI)}};
+\node[box, text width=2.5cm, below=of agents] (claude) {MCP clients\\{\scriptsize (Claude Code plugin, Claude Desktop)}};
+\node[box, text width=2.5cm, below=of claude] (user) {User at a terminal};
+\node[ft, text width=2.9cm, right=of agents] (proxy) {\textbf{proxy}\\{\scriptsize escalate router, retry, cut-off reporting}};
+\node[ft, text width=2.9cm, right=of claude] (mcp) {\textbf{mcp}\\{\scriptsize local\_models\\ask\_local\\local\_doctor}};
+\node[ft, text width=2.9cm, right=of user] (cli) {\textbf{doctor}, \textbf{serve}, \textbf{ask}};
+\node[box, text width=2.6cm, right=of mcp] (backend) {Backend picker\\{\scriptsize OpenAI API or Ollama native API}};
+\node[box, text width=2.3cm, right=of backend, yshift=12mm] (mlx) {mlx\_lm.server\\{\scriptsize :8080}};
+\node[box, text width=2.3cm, right=of backend] (lms) {LM Studio\\{\scriptsize :1234}};
+\node[box, text width=2.3cm, right=of backend, yshift=-12mm] (oll) {Ollama\\{\scriptsize :11434}};
+\draw[arr] (agents) -- (proxy); \draw[arr] (claude) -- (mcp); \draw[arr] (user) -- (cli);
+\draw[arr] (proxy.east) -- (backend.north west); \draw[arr] (mcp) -- (backend); \draw[arr] (cli.east) -- (backend.south west);
+\draw[arr] (backend.east) -- (mlx.west); \draw[arr] (backend) -- (lms); \draw[arr] (backend.east) -- (oll.west);
+\begin{scope}[on background layer]\end{scope}
+\node[draw=blue!50!black, dashed, rounded corners=3pt, fit=(proxy)(mcp)(cli)(backend), inner sep=5pt, label={[font=\scriptsize, blue!50!black]above:FullThrottle (one Rust binary)}] {};
+\end{tikzpicture}
+\caption{FullThrottle's architecture. Agents reach the local model through the proxy or the MCP server; the doctor, serve and ask commands share the same backends. The Python research harness and the Mojo kernels sit outside the request path.}
+\label{fig:arch}
+\end{figure}
+
+FullThrottle is a single Rust binary (about 3.5\,MB); Figure~\ref{fig:arch} shows how its parts connect.
+
+\textbf{Doctor} checks the machine and server: Python and mlx-lm versions, memory, power, the thinking switch (by measuring tokens with and without it), whether the server accepts the sampling fields, Ollama's context size, and optionally a budget probe on hard questions that counts cut-offs. It prints fixes and, with \texttt{-{}-share}, an anonymous result card.
+
+\textbf{Serve} prints or runs the server command for the machine, including the two flags from Section~\ref{sec:traps}.
+
+\textbf{Proxy} sits between an agent and the server. Its default policy, \emph{escalate}, is:
+\begin{enumerate}
+\item answer with thinking off and a 1,024-token budget;
+\item if the reply finishes, return it;
+\item if it is cut off, either keep writing the same reply up to 8,192 tokens in total (\emph{extend}, default) or start again with thinking in 512-token chunks, up to 4,096 thinking tokens, then answer with the remaining budget (\emph{think}).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=5mm and 7mm, font=\small,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, text width=2.6cm, fill=white},
+  dec/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, text width=2.2cm, fill=black!4},
+  arr/.style={-{Stealth[length=2mm]}, black!65}]
+\node[box] (agent) {Agent request\\(OpenAI API or MCP)};
+\node[dec, right=of agent] (pass) {Tools, own thinking setting, or non-Qwen?};
+\node[box, above=of pass] (fwd) {Forward unchanged};
+\node[box, right=of pass] (fast) {Answer without thinking, 1,024 tokens};
+\node[dec, right=of fast] (cut) {Cut off?};
+\node[box, above=of cut] (done) {Return answer};
+\node[box, below=of cut, text width=4.2cm] (ext) {\emph{extend}: keep writing, up to 8,192 tokens\\ or \emph{think}: think in 512-token chunks, then answer};
+\draw[arr] (agent) -- (pass);
+\draw[arr] (pass) -- node[left, font=\scriptsize]{yes} (fwd);
+\draw[arr] (pass) -- node[above, font=\scriptsize]{no} (fast);
+\draw[arr] (fast) -- (cut);
+\draw[arr] (cut) -- node[right, font=\scriptsize]{no} (done);
+\draw[arr] (cut) -- node[right, font=\scriptsize]{yes} (ext);
+\draw[arr] (ext.west) -| node[pos=0.25, below, font=\scriptsize]{reply, \texttt{finish\_reason} reports any cut-off} (agent.south);
+\end{tikzpicture}
+\caption{How the FullThrottle proxy handles a request under the default escalate policy.}
+\label{fig:flow}
+\end{figure}
+
+Figure~\ref{fig:flow} shows the flow. Requests with tools, requests that set thinking themselves, and non-Qwen models pass through unchanged. Cut-off replies are reported with \texttt{finish\_reason: "length"}. Transient server errors are retried once. The proxy works with \texttt{mlx\_lm.server} and with Ollama's native API. In a functional test with Ollama and \texttt{qwen3:1.7b}, an easy question took the fast path and was answered in 0.4\,s, and a level-5 MATH problem was escalated as designed, although the 1.7B model's answer was wrong (4; the answer is 6).
+
+\subsection{Use from agents: MCP server and Claude Code plugin}
+\label{sec:mcp}
+\texttt{fullthrottle mcp} runs a Model Context Protocol~\cite{mcp} server over standard input and output. It offers three tools: \texttt{local\_models} lists the model servers on the machine and their models; \texttt{ask\_local} asks the local model under the escalate policy (or with thinking always off or always on); \texttt{local\_doctor} returns the doctor's checks and fixes. A Claude Code plugin bundles the server with a skill that tells Claude when to use the local model, and a \texttt{/fullthrottle:local-doctor} command. The plugin passes Claude Code's own validator in strict mode.
+
+In an end-to-end check on the M1 with Ollama and \texttt{qwen3:1.7b}, Claude Code called the tools through the plugin: it listed the model, asked ``What is 17 times 23?'' and received 391 on the fast path (135 tokens, 7.3\,s), then ran the doctor (no problems, two warnings, including the thinking switch: 598 tokens versus 4). This is a functional test, not an evaluation of agent quality.
+
+\section{Harness comparison}
+\label{sec:modes}
+Table~\ref{tab:modes} compares four policies on the same 20 GSM8K and 20 MATH problems (the client asked for 2,048 tokens; the escalating policies raise that limit for cut-off replies).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llccc}
+\toprule
+Dataset & Policy & Accuracy & Tokens & Time (min) \\
+\midrule
+GSM8K & never think & 85\% & 9,833 & 9.6 \\
+GSM8K & always think & 95\% & 34,614 & 47.2 \\
+GSM8K & escalate, extend & 90\% & 9,047 & 9.7 \\
+GSM8K & escalate, think & 100\% & 12,119 & 12.4 \\
+\midrule
+MATH & never think & 70\% & 21,407 & 25.3 \\
+MATH & always think & 60\% & 51,558 & 63.8 \\
+MATH & escalate, extend & \textbf{85\%} & 43,458 & 45.3 \\
+MATH & escalate, think & 80\% & 78,773 & 109.7 \\
+\bottomrule
+\end{tabular}
+\caption{Policies on 20 questions each. Always-think on MATH scored 70\% before two lucky cut-off replies were rescored as wrong.}
+\label{tab:modes}
+\end{table}
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_cost.pdf}
+\caption{Accuracy against tokens generated for the four policies on the same 20 MATH problems. Escalate-extend is the only policy both more accurate than never thinking and cheaper than always thinking.}
+\label{fig:cost}
+\end{figure}
+
+Figure~\ref{fig:cost} plots accuracy against cost. On MATH, escalate-extend fixed 3 questions that never-think missed and broke none ($p = 0.25$); against always-think it fixed 5 and broke none ($p = 0.0625$). Escalate-think fixed 2 against never-think ($p = 0.5$) but, against escalate-extend, fixed 1 and broke 2 ($p = 1.0$) while using 1.8$\times$ the tokens. Every MATH question that escalate-think escalated reached the 4,096-token thinking cap, and all 4 of its errors then ran out of answer tokens. On GSM8K, escalate-think fixed 3 against never-think and broke none ($p = 0.25$).
+
+No comparison in Table~\ref{tab:modes} reaches $p < 0.05$. The direction is consistent, however: the escalating policies never lost a MATH question that the plain policies solved. We therefore make extend the default and treat the gains as promising rather than established.
+
+\section{What did not work}
+\label{sec:failed}
+\textbf{Asking the model whether a question is hard.} A router that asked the 4B model to rate difficulty sent 39 of 40 questions, including level-5 MATH problems, to the easy path. Being cut off turned out to be a far better signal and costs nothing to measure.
+
+\textbf{Stopping when probes agree.} After each thinking chunk, a short probe asked for the answer so far; thinking stopped when two probes agreed. The agreeing answers were wrong in all 30 such stops: the probes agreed on intermediate values or restated text, thinking stopped after about 1,024 tokens, and the model then kept reasoning inside its answer until that was cut off. The rule is off by default.
+
+\textbf{Always thinking.} On MATH it used 2.4$\times$ the tokens of never thinking for lower corrected accuracy (60\% vs 70\%); on GSM8K it took 4.9$\times$ the time (47.2 vs 9.6 minutes) for 95\% vs 85\%.
+
+\textbf{Capping the thinking phase.} Splitting an 8,192-token budget into 4,096 thinking and 4,096 answer tokens wasted budget on long problems (Table~\ref{tab:modes}).
+
+\textbf{Faster decoding.} Speculative decoding~\cite{specdec} with Qwen3-4B and a Qwen3-0.6B draft gave 1.43$\times$ mean speed-up over five prompts (1.6--1.8$\times$ on the two maths prompts) with the same greedy answers, but mlx-lm 0.32.2 refuses it for Qwen3.5, whose recurrent layers cannot roll back rejected drafts. A hand-written 4-bit matrix-vector kernel in Mojo was 14.9$\times$ faster than a naive version on one M1 core (7.2\,GB/s), but MLX's own kernel already reaches about 70\,GB/s, the M1's memory limit. On this machine, decoding speed is bounded by memory bandwidth, not kernels.
+
+\section{Limitations}
+All results come from one machine, one main model and one server version. The harness comparison uses 20 questions per dataset, too few for significance; the budget study (56 questions) is the only significant result. Only integer-answer maths and grade-school word problems were tested, not coding, long documents or tool use. The thinking-path design applies to models using Qwen's ChatML format.
+
+\section{Conclusion}
+On an 8\,GB laptop, a 4B reasoning model lost most of its hard-maths accuracy to a too-small output limit rather than to its size: every failure at 4,096 tokens was a cut-off. A harness that spends long budgets only on cut-off replies recovered much of that accuracy at a fraction of the cost of always thinking. The tool, scripts, raw replies and per-question results are released so that others can reproduce or overturn these numbers on their own machines.
+
+\begin{thebibliography}{9}
+\bibitem{math500} H. Lightman et al. Let's verify step by step. arXiv:2305.20050, 2023 (MATH-500 subset of D. Hendrycks et al., Measuring mathematical problem solving with the MATH dataset, 2021).
+\bibitem{snell} C. Snell, J. Lee, K. Xu, A. Kumar. Scaling LLM test-time compute optimally can be more effective than scaling model parameters. arXiv:2408.03314, 2024 (ICLR 2025).
+\bibitem{s1} N. Muennighoff et al. s1: Simple test-time scaling. arXiv:2501.19393, 2025 (EMNLP 2025).
+\bibitem{qwen3} Qwen Team (A. Yang et al.). Qwen3 technical report. arXiv:2505.09388, 2025.
+\bibitem{overthinking} X. Chen et al. Do NOT think that much for 2+3=? On the overthinking of o1-like LLMs. arXiv:2412.21187, 2024 (ICML 2025).
+\bibitem{awq} J. Lin et al. AWQ: Activation-aware weight quantization for on-device LLM compression and acceleration. arXiv:2306.00978, 2023 (MLSys 2024).
+\bibitem{gsm8k} K. Cobbe et al. Training verifiers to solve math word problems. arXiv:2110.14168, 2021.
+\bibitem{selfconsistency} X. Wang et al. Self-consistency improves chain of thought reasoning in language models. arXiv:2203.11171, 2022.
+\bibitem{mcp} Model Context Protocol specification. \url{https://modelcontextprotocol.io}, 2024--2026.
+\bibitem{specdec} Y. Leviathan, M. Kalman, Y. Matias. Fast inference from transformers via speculative decoding. ICML 2023.
+\end{thebibliography}
+
+\appendix
+\section{Per-question results}
+\label{app:perq}
+Table~\ref{tab:perq} lists the 20 MATH problems used in Table~\ref{tab:modes}. Each cell shows correct (\checkmark) or wrong (--) and the tokens the run generated for that problem. Under always-think, q2 and q7 were cut off (3,136 tokens) but their last number happened to match the answer; the v0.5 proxy hid the cut-off, and the corrected score counts both as wrong.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{rllrcccc}
+\toprule
+q & Problem & Level & Gold & Never & Always & Esc.\ extend & Esc.\ think \\
+\midrule
+1 & algebra/1214 & 1 & 1 & \checkmark\ 289 & \checkmark\ 1,187 & \checkmark\ 262 & \checkmark\ 239 \\
+2 & prealgebra/465 & 4 & 5 & -- 2,048 & \checkmark$^*$ 3,136 & \checkmark\ 810 & -- 9,216 \\
+3 & algebra/246 & 4 & 8 & \checkmark\ 667 & \checkmark\ 3,219 & \checkmark\ 728 & \checkmark\ 750 \\
+4 & prealgebra/378 & 4 & 10 & -- 2,048 & -- 3,136 & -- 8,192 & -- 9,216 \\
+5 & prealgebra/1251 & 5 & 8 & \checkmark\ 764 & -- 3,136 & \checkmark\ 1,141 & \checkmark\ 5,948 \\
+6 & algebra/1529 & 3 & 1 & \checkmark\ 361 & \checkmark\ 1,465 & \checkmark\ 354 & \checkmark\ 371 \\
+7 & counting/25149 & 4 & 63 & \checkmark\ 638 & \checkmark$^*$ 3,136 & \checkmark\ 729 & \checkmark\ 980 \\
+8 & number\_theory/1002 & 5 & 1440 & \checkmark\ 1,164 & \checkmark\ 2,404 & \checkmark\ 1,275 & \checkmark\ 6,151 \\
+9 & int.\ algebra/2152 & 5 & 0 & -- 2,048 & -- 3,136 & -- 8,192 & \checkmark\ 5,776 \\
+10 & algebra/251 & 2 & 2 & \checkmark\ 313 & \checkmark\ 1,364 & \checkmark\ 372 & \checkmark\ 345 \\
+11 & algebra/1255 & 2 & 6 & \checkmark\ 277 & \checkmark\ 990 & \checkmark\ 186 & \checkmark\ 378 \\
+12 & number\_theory/911 & 4 & 3 & \checkmark\ 928 & -- 3,136 & \checkmark\ 1,216 & \checkmark\ 1,017 \\
+13 & number\_theory/466 & 1 & 1 & \checkmark\ 491 & \checkmark\ 1,493 & \checkmark\ 650 & \checkmark\ 556 \\
+14 & prealgebra/1139 & 5 & 4 & -- 2,048 & -- 4,224 & -- 8,192 & -- 9,216 \\
+15 & number\_theory/483 & 4 & 3 & \checkmark\ 961 & \checkmark\ 1,919 & \checkmark\ 729 & \checkmark\ 5,805 \\
+16 & algebra/2789 & 1 & 47 & \checkmark\ 355 & \checkmark\ 2,063 & \checkmark\ 374 & \checkmark\ 320 \\
+17 & int.\ algebra/1544 & 5 & 6 & -- 2,048 & -- 4,768 & \checkmark\ 4,838 & -- 9,216 \\
+18 & algebra/2427 & 5 & 10 & \checkmark\ 1,214 & \checkmark\ 2,494 & \checkmark\ 2,692 & \checkmark\ 6,149 \\
+19 & number\_theory/753 & 4 & 13 & -- 2,048 & \checkmark\ 2,338 & \checkmark\ 1,519 & \checkmark\ 6,203 \\
+20 & number\_theory/1172 & 4 & 103 & \checkmark\ 697 & \checkmark\ 2,814 & \checkmark\ 1,007 & \checkmark\ 921 \\
+\midrule
+ & Correct & & & 14 & 14 raw / 12 & 17 & 16 \\
+\bottomrule
+\end{tabular}
+\caption{MATH problems (paths under \texttt{test/} in MATH-500). $^*$Cut off; counted wrong in the corrected score.}
+\label{tab:perq}
+\end{table}
+
+On GSM8K, never-think missed q5, q13 and q15; always-think missed q9; escalate-extend missed q10 and q15; escalate-think missed none.
+
+\textbf{Budget study by level (56 problems).} Level 1: 6/6 at both limits; level 2: 8/8 and 8/8; level 3: 10/12 and 10/12; level 4: 11/15 and 13/15; level 5: 5/15 and 12/15. The 8,192-token run fixed q5, q9, q14, q17, q24, q25, q37, q38, q44 and q46 and broke q33. The 4,096-token run generated 102,062 tokens and the 8,192-token run 143,113.
+
+\section{Doctor checks}
+\label{app:doctor}
+Every check comes from a problem observed on the M1. The doctor exits with code 1 only on a real problem, so it can run in scripts.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{2.5cm}p{4.2cm}p{3.6cm}p{4.4cm}}
+\toprule
+Check & Trap it catches & Measured effect & Suggested fix \\
+\midrule
+Output budget (\texttt{-{}-probe N}) & Hard questions cut off at the token limit & 71.4\% $\rightarrow$ 87.5\% at 4k $\rightarrow$ 8k & Raise the limit, or use the proxy \\
+Thinking switch & ``No-think'' still thinking, or a server that ignores the switch & 312 $\rightarrow$ 4 tokens (MLX); 598 $\rightarrow$ 4 (Ollama) & Send \texttt{enable\_thinking: false} (MLX) or \texttt{think: false} (Ollama) \\
+Ollama context & 4,096-token default covers prompt and reply & Long replies overflow it & \texttt{OLLAMA\_CONTEXT\_} \texttt{LENGTH=8192}, or the proxy's \texttt{num\_ctx} \\
+Memory / serve & Metal ``Insufficient Memory'' on 8\,GB with no memory warning & Server died mid-run & \texttt{-{}-prefill-step-size 512}; \texttt{-{}-prompt-cache-size 0} \\
+Python / mlx-lm & Python 3.9 only gets mlx-lm 0.29.1 & Qwen3.5 fails to load & A Python 3.12 venv; \texttt{-{}-python} or \texttt{FULLTHROTTLE\_PYTHON} \\
+Client timeout & Long answers time out before finishing & 8,192 tokens took 454--457\,s & A timeout above about 11 minutes \\
+Sampling fields & Server rejects the model card's settings & -- & Remove unsupported fields \\
+Speed, GPU limit & Decode speed, wired-memory limit & Informational & -- \\
+Power, disk & Battery or a full disk stops long runs & -- & Plug in; keep 30\,GB+ free \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The continuation crash in mlx-lm}
+\label{app:crash}
+In mlx-lm 0.32.2, \texttt{generate.py} drops empty segments from each new sequence and raises a \texttt{ValueError} (``Sequence \{uid\} has an empty prompt'') if none remain. When the proxy continues a cut-off reply, the new prompt is the previous prompt plus the reply so far. With a prompt cache of size 1, the whole prompt can already be cached, leaving no new tokens to process, and the server's generation thread stops; the proxy then returned HTTP 502. The first escalate-extend run hit this on MATH q2. With \texttt{-{}-prompt-cache-size 0} it did not recur in 13 further MATH questions (6 extensions, 3 full-budget runs) and 21 think-mode requests. The cause is inferred from the code and the traceback; we have not tested a patch.
+
+\section{Speculative decoding details}
+\label{app:spec}
+Qwen3-4B with a Qwen3-0.6B draft, greedy decoding, up to 200 tokens per prompt. Plain decoding ran at 24.1--25.1 tokens/s.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Prompt & $k = 2$ & $k = 4$ & Draft accepted ($k = 4$) \\
+\midrule
+Average speed (maths) & 1.31$\times$ & 1.79$\times$ & 78\% \\
+Fibonacci (code) & 1.24$\times$ & 1.54$\times$ & 73\% \\
+Why the sky is blue (prose) & 1.09$\times$ & 1.17$\times$ & 65\% \\
+Electricity tips (prose) & 1.02$\times$ & 1.04$\times$ & 60\% \\
+Solve $3x + 7 = 2x - 5$ (maths) & 1.27$\times$ & 1.60$\times$ & 76\% \\
+\midrule
+Mean & 1.19$\times$ & 1.43$\times$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Plain greedy output was identical across two runs on all 5 prompts. Speculative output matched it exactly on both maths prompts, with the same answers. On the other three it chose a different word once (at tokens 8, 25 and 119), each time where the two top candidates were exactly tied (log-probability gap 0.0) in the speculative run and nearly tied (gap 0.25) in the plain run, consistent with floating-point differences between verifying several tokens at once and decoding one at a time. With Qwen3.5-4B and a Qwen3.5-0.8B draft, mlx-lm refused: \texttt{Speculative decoding requires a trimmable prompt cache (got \{'ArraysCache'\})}; plain decoding ran at 23.1 tokens/s.
+
+\section{Mojo kernel details}
+\label{app:mojo}
+A 4-bit matrix-vector product in the MLX layout (8 values per 32-bit word, a scale and bias per group of 64) for a $9{,}728 \times 2{,}560$ matrix, on one M1 performance core, Mojo 1.2.0. A naive loop took 32.2\,ms. Unpacking 8 values at once with 8-wide loads took 2.61\,ms (12.4$\times$). Also reordering the input vector to match the unpacking order took 2.17\,ms (14.9$\times$, 7.21\,GB/s of weights read), with maximum error $1.09 \times 10^{-6}$ against a reference. MLX's \texttt{quantized\_matmul} on the GPU reached about 70\,GB/s, against the M1's 68.25\,GB/s specification. A GPU version of the kernel (one 32-thread SIMD group per row, \texttt{warp.sum}) compiles for the M1, but running it requires Xcode's Metal tools (about 10--15\,GB of disk), which were not installed.
+
+\section{System components and development history}
+\label{app:components}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.3cm}p{11.2cm}}
+\toprule
+Component & What it does \\
+\midrule
+\multicolumn{2}{l}{\emph{Rust tool (\texttt{rust/src/})}} \\
+\texttt{main.rs} & Command line: doctor, serve, proxy, ask, mcp \\
+\texttt{client.rs} & OpenAI-compatible client: chat and raw completions, one retry on transient errors, strips thinking from answers \\
+\texttt{ollama.rs} & Native Ollama backend: think switch, raw prompts, sampling as options, \texttt{num\_ctx} = 8,192 \\
+\texttt{smart.rs} & Routers (escalate, model, always, never), extend and think escalations, Qwen ChatML prompts, optional probe stop, answer cache \\
+\texttt{proxy.rs} & OpenAI-compatible server: routing, pass-through, server-sent events, \texttt{finish\_reason: "length"} for cut-offs, clear errors \\
+\texttt{mcp.rs} & MCP server over stdio with three tools \\
+\texttt{doctor.rs} & System, server, thinking, sampling, Ollama-context and budget-probe checks; memory-safe serve command; result card \\
+\texttt{strategies.rs}, \texttt{extend.rs} & ask strategies (baseline, self-consistency, budget extension, adaptive voting); continuing cut-off replies \\
+\texttt{answer.rs}, \texttt{dataset.rs}, \texttt{presets.rs} & Answer extraction, MATH-500 integer loader, model-card sampling presets \\
+\multicolumn{2}{l}{\emph{Python harness (\texttt{python/})}} \\
+\texttt{bench.py}, \texttt{recover.py} & Benchmarks with fixed seeds, per-question checkpoints and saved replies; continuing cut-off replies from a results file \\
+\multicolumn{2}{l}{\emph{Mojo (\texttt{mojo/})}} \\
+\texttt{q4\_matvec.mojo}, \texttt{gpu/} & CPU kernel verified against a Float64 reference; GPU kernel (compiles, not run); MLX comparison \\
+\multicolumn{2}{l}{\emph{Plugin (\texttt{plugin/})}} \\
+Claude Code plugin & MCP server declaration, a skill, the \texttt{local-doctor} command, marketplace file \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lp{10.4cm}r}
+\toprule
+Version & What it added & Tests \\
+\midrule
+v0.1 & Benchmark harness, baseline and self-consistency (Python) & 10 \\
+v0.2 & Budget extension and recovery of cut-off replies & 31 \\
+v0.3 & Doctor and serve & 43 \\
+v0.4--v0.4.1 & Rust port; first Mojo kernel; doctor checks the Python that runs MLX & 25--26 \\
+v0.5--v0.5.1 & Proxy with model-rated routing, cache and streaming; native Ollama backend & 43--47 \\
+v0.6--v0.6.1 & Escalate router (default); cut-offs reported as \texttt{length}; probe stop off by default & 53--56 \\
+v0.7 & Crash-proof serve, clear errors, one retry, \texttt{doctor -{}-share}, CI, Homebrew formula & 61 \\
+v0.8 & MCP server, Claude Code plugin, Ollama context check after test requests & 67 \\
+\bottomrule
+\end{tabular}
+\caption{Development history. Rust test counts from v0.4; earlier counts are Python tests.}
+\end{table}
+
+\section{Reproducing}
+\label{app:repro}
+Software: macOS on Apple M1, Python 3.12.16, mlx-lm 0.32.2, Rust stable, FullThrottle 0.8.0, Ollama for the MCP check. Guards: AC power, \texttt{caffeinate}, a watchdog that pauses at 4\,GB of swap, at least 35\,GB of free disk. Harness comparison: start the server with\\ \texttt{fullthrottle serve -{}-model mlx-community/Qwen3.5-4B-4bit -{}-run},\\ then run \texttt{experiments/smart\_think/run\_eval\_v06.sh}; the never/smart/always rows use \texttt{run\_eval.sh}. Every run writes per-question results and raw replies, checkpoints after each question, and can resume. The repository contains the scripts, result files and the reports quoted here.
+
+\end{document}

@@ -1,0 +1,36 @@
+name: Share your Doctor result
+description: Help measure how setup traps affect local models across many machines
+title: "[result] <your Mac or PC> / <model>"
+labels: ["community-result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Run `fullthrottle doctor --probe 3 --json` with your usual model server
+        running, and paste the output below. It contains your hardware, model, speed and checks,
+        and no personal data. Remove anything you'd rather not share.
+  - type: input
+    id: machine
+    attributes:
+      label: Machine
+      placeholder: "MacBook Air M2, 16 GB"
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Model server and model
+      placeholder: "Ollama 0.40, qwen3.5:4b"
+    validations:
+      required: true
+  - type: textarea
+    id: json
+    attributes:
+      label: Output of `fullthrottle doctor --probe 3 --share` (home folder paths are already replaced with ~)
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (e.g. did a suggested fix help?)

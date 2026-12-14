@@ -1,0 +1,18 @@
+fullthrottle proxy listening on http://127.0.0.1:8090/v1  (upstream http://127.0.0.1:8080/v1)
+point your agent's OpenAI base URL here; Ctrl-C to stop
+[fullthrottle] easy / direct: think 0 + answer 810 + overhead 0 tokens, 45.3s, probes []
+[fullthrottle] easy / direct: think 0 + answer 728 + overhead 0 tokens, 39.5s, probes []
+[fullthrottle] hard / budget: think 0 + answer 8192 + overhead 0 tokens, 490.2s, probes []
+[fullthrottle] hard / extended: think 0 + answer 1141 + overhead 0 tokens, 76.5s, probes []
+[fullthrottle] easy / direct: think 0 + answer 354 + overhead 0 tokens, 20.7s, probes []
+[fullthrottle] easy / direct: think 0 + answer 729 + overhead 0 tokens, 41.4s, probes []
+[fullthrottle] hard / extended: think 0 + answer 1275 + overhead 0 tokens, 82.3s, probes []
+[fullthrottle] hard / budget: think 0 + answer 8192 + overhead 0 tokens, 554.0s, probes []
+[fullthrottle] easy / direct: think 0 + answer 372 + overhead 0 tokens, 24.3s, probes []
+[fullthrottle] easy / direct: think 0 + answer 186 + overhead 0 tokens, 11.5s, probes []
+[fullthrottle] hard / extended: think 0 + answer 1216 + overhead 0 tokens, 94.3s, probes []
+[fullthrottle] easy / direct: think 0 + answer 650 + overhead 0 tokens, 45.4s, probes []
+[fullthrottle] hard / budget: think 0 + answer 8192 + overhead 0 tokens, 504.2s, probes []
+[fullthrottle] easy / direct: think 0 + answer 729 + overhead 0 tokens, 41.9s, probes []
+[fullthrottle] easy / direct: think 0 + answer 374 + overhead 0 tokens, 21.4s, probes []
+[fullthrottle] hard / extended: think 0 + answer 4838 + overhead 0 tokens, 311.0s, probes []

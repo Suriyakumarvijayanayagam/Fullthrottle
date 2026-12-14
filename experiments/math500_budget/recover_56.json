@@ -1,0 +1,370 @@
+{
+  "summary": {
+    "results": "math_baseline_4k.json.partial.jsonl",
+    "cut_off_samples": 16,
+    "finished_after_extension": 10,
+    "correct_after_extension": 9,
+    "extra_tokens": 40121,
+    "max_total": 8192,
+    "chunk": 2048,
+    "mode": "user"
+  },
+  "rows": [
+    {
+      "q": 4,
+      "id": "test/prealgebra/378.json",
+      "level": 4,
+      "sample": 0,
+      "gold": "10",
+      "pred": "10",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 787,
+      "extra_seconds": 77.2,
+      "chunks": [
+        {
+          "tokens": 787,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "= 2, Height = 4.\n        Area = $\\frac{1}{2} \\times 2 \\times 4 = 4$.\n\n    -   **Area of Shape 2:**\n        Vertices: $(0,4), (3,4), (3,0)$.\n        Base = 3, Height = 4.\n        Area = $\\frac{1}{2} \\times 3 \\times 4 = 6$.\n\n    -   **Total Shaded Area:**\n        Total Area = $4 + 6 = 10$.\n\nAnswer: 10"
+    },
+    {
+      "q": 5,
+      "id": "test/prealgebra/1251.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "8",
+      "pred": "8",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 355,
+      "extra_seconds": 58.8,
+      "chunks": [
+        {
+          "tokens": 355,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": " invalid ($> 180$).\n- For $n=10$, the missing angle is $370^{\\circ}$, which is invalid ($> 180$).\n- For $n=7$, the sum of angles is $(7-2) \\times 180 = 900^{\\circ}$. The missing angle would be $900 - 1070 = -170^{\\circ}$, which is impossible.\n\nThus, the only integer solution for $n$ is 8.\n\nAnswer: 8"
+    },
+    {
+      "q": 9,
+      "id": "test/intermediate_algebra/2152.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "0",
+      "pred": "0",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 1820,
+      "extra_seconds": 178.2,
+      "chunks": [
+        {
+          "tokens": 1820,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "er.\n\nLet's quickly check the $x^3$ coefficient logic again to be absolutely sure.\nMy previous derivation $k=0$ from the $x^3$ coefficient of the expanded sum (which is 0) vs the expansion of $1+k(x-a)(x-b)(x-c)$ (which has $k x^3$) implies $k=0$.\nThis confirms the result.\nThe degree is 0.\n\nAnswer: 0"
+    },
+    {
+      "q": 14,
+      "id": "test/prealgebra/1139.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "4",
+      "pred": "4",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 2964,
+      "extra_seconds": 248.9,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 916,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "fferent grouping? No, the structure is fixed by the tree. The only distinct values for $R$ are 61 and 72.\n    Values obtained: $\\mathbf{122}, \\mathbf{144}$.\n\n**Consolidating the results:**\nThe distinct values found are:\n- $121$\n- $144$\n- $126$\n- $122$\n\nThere are exactly 4 distinct values.\n\nAnswer: 4"
+    },
+    {
+      "q": 17,
+      "id": "test/intermediate_algebra/1544.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "6",
+      "pred": "6",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 3348,
+      "extra_seconds": 257.2,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 1300,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "r_1 \\neq r_2$? This is the case covered in #1 (mixed fixed points).\n\nThus, we have exhausted all possibilities.\nThe total count is $3 + 1 + 2 = 6$.\n\nThe 6 equations are:\n1. $x^2 - 4x + 4 = 0$\n2. $x^2 + 2x + 1 = 0$\n3. $x^2 - x - 2 = 0$\n4. $x^2 - 4 = 0$\n5. $x^2 - 1 = 0$\n6. $x^2 + x - 1 = 0$\n\nAnswer: 6"
+    },
+    {
+      "q": 22,
+      "id": "test/geometry/172.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "8",
+      "pred": "8",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 652,
+      "extra_seconds": 64.0,
+      "chunks": [
+        {
+          "tokens": 652,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "angle ENG) = 8 $$\n\nAlternatively, using the ratio of areas directly:\n$$ \\text{Area}(\\triangle ENG) = \\frac{1}{36} (AC \\cdot h_B) = \\frac{1}{18} \\left(\\frac{1}{2} AC \\cdot h_B\\right) = \\frac{1}{18} \\text{Area}(\\triangle ABC) $$\n$$ \\text{Area}(\\triangle ENG) = \\frac{1}{18} \\times 144 = 8 $$\n\nAnswer: 8"
+    },
+    {
+      "q": 24,
+      "id": "test/precalculus/1202.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "27",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 312.8,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": "cubic (since it's irreducible? We don't need to prove irreducibility, just that the coefficients are integers).\nActually, the problem states \"$x$ satisfies a cubic polynomial... where $a,b,c,d$ are integers\". It doesn't say \"minimal polynomial with integer coefficients\".\nHowever, if $x$ is a root of"
+    },
+    {
+      "q": 25,
+      "id": "test/counting_and_probability/525.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "144",
+      "pred": "144",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 1042,
+      "extra_seconds": 87.7,
+      "chunks": [
+        {
+          "tokens": 1042,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "utations where $R, T$ are adjacent: Treat $(RT)$ as a block. Items = $\\{ \\{RT\\}, U, U \\}$. Permutations = $3! \\times 2 = 12$.\n- Non-adjacent permutations: $24 - 12 = 12$.\n- Total ways = $12 \\times 12 = 144$.\n\nBoth methods yield **144**.\n\n**Final Calculation:**\nThe number of ways is 144.\n\nAnswer: 144"
+    },
+    {
+      "q": 28,
+      "id": "test/intermediate_algebra/1510.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "0",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 308.3,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": "the result for $|(a+b)(a+c)(a+d)|^2$.\nLet $x = a+b, y = b+c, z = c+d, w = d+a$.\nThen $x+w = a+b+d+a = 2(a+d)$.\nThis path is complex.\n\nLet's reconsider the maximum value.\nIf the points form a square, the product is 0.\nIs it possible that the maximum is non-zero? Yes, unless the configuration forces a"
+    },
+    {
+      "q": 31,
+      "id": "test/precalculus/1201.json",
+      "level": 3,
+      "sample": 0,
+      "gold": "11",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 311.6,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": ", z_n$ is given by $\\frac{1}{2} |\\sum_{k=1}^n \\text{Im}(z_k \\bar{z}_{k+1})|$.\nIf the polygon is regular, area = $\\frac{1}{2} n R^2 \\sin(2\\pi/n)$.\nLet's check if the roots form a regular polygon.\nThe coefficients are $1, 4i, -6, -4i, -i$.\nLet's try to see if the roots are $z^2 + 2iz - i = 0$ and $z^2"
+    },
+    {
+      "q": 37,
+      "id": "test/algebra/661.json",
+      "level": 3,
+      "sample": 0,
+      "gold": "36",
+      "pred": "4",
+      "correct": false,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 2703,
+      "extra_seconds": 234.2,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 655,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "minimum number of days walked is 1:\nTotal miles = $1 \\text{ day} \\times 4 \\text{ miles/day} = 4 \\text{ miles}$.\n\nEven if we consider a leap year with 29 days, starting on day 29 results in 1 walk (on day 29), and starting on day 28 results in 1 walk (on day 28). The minimum remains 1 day.\n\nAnswer: 4"
+    },
+    {
+      "q": 38,
+      "id": "test/intermediate_algebra/2146.json",
+      "level": 4,
+      "sample": 0,
+      "gold": "406",
+      "pred": "406",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 1810,
+      "extra_seconds": 134.7,
+      "chunks": [
+        {
+          "tokens": 1810,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": " with the other form:\n$P(x) = 2x^2 - 4x + 3 - (2-a)(x-1)^2$\n$a = 1.8 \\implies 2-a = 0.2$.\n$P(16) = 2(16)^2 - 4(16) + 3 - 0.2(15)^2$\n$P(16) = 2(256) - 64 + 3 - 0.2(225)$\n$P(16) = 512 - 64 + 3 - 45$\n$P(16) = 448 + 3 - 45$\n$P(16) = 451 - 45$\n$P(16) = 406$\n\nBoth methods yield $P(16) = 406$.\n\nAnswer: 406"
+    },
+    {
+      "q": 44,
+      "id": "test/intermediate_algebra/582.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "850",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 314.6,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": "(13x-1)^{10} = 0$.\nFor $x=1/12$, $x^{10} = (1/12)^{10}$ and $(13x-1)^{10} = (1/12)^{10}$.\nSo $x^{10} + (13x-1)^{10} = 2(1/12)^{10} \\neq 0$.\nThe only way this works is if $-(13x-1)^{10} = x^{10}$, i.e., $x^{10} = - (13x-1)^{10}$.\nBut for $x=1/12$, we have $x^{10} = (1/12)^{10}$ and $(13x-1)^{10} = (1"
+    },
+    {
+      "q": 46,
+      "id": "test/intermediate_algebra/1411.json",
+      "level": 4,
+      "sample": 0,
+      "gold": "440",
+      "pred": "440",
+      "correct": true,
+      "finished": true,
+      "orig_tokens": 4096,
+      "extra_tokens": 64,
+      "extra_seconds": 33.7,
+      "chunks": [
+        {
+          "tokens": 64,
+          "finish_reason": "stop"
+        }
+      ],
+      "tail": "ible $c \\in \\{216, 224\\}$. Jon says \"There are still two possible values of $c$\".\n5. This confirms $a=15$.\n6. Question: Sum of the two possible valuesBased on the deduction that $a = 15$, the two possible values for $c$ are 216 and 224.\n\nThe sum of these two values is:\n$216 + 224 = 440$\n\nAnswer: 440"
+    },
+    {
+      "q": 47,
+      "id": "test/prealgebra/1646.json",
+      "level": 5,
+      "sample": 0,
+      "gold": "80",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 306.5,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": "{3} \\angle BAD = \\frac{110}{3}$.\n$\\angle FDA = \\frac{1}{3} \\angle CDA = \\frac{100}{3}$.\nThen $\\angle AFD = 180 - (\\frac{110}{3} + \\frac{100}{3}) = 180 - 70 = 110^\\circ$.\nThis yields an integer.\nWhat if we take the other rays?\n$\\angle FAD = \\frac{2}{3} \\angle BAD$ and $\\angle FDA = \\frac{2}{3} \\angle"
+    },
+    {
+      "q": 48,
+      "id": "test/intermediate_algebra/345.json",
+      "level": 4,
+      "sample": 0,
+      "gold": "504",
+      "pred": null,
+      "correct": false,
+      "finished": false,
+      "orig_tokens": 4096,
+      "extra_tokens": 4096,
+      "extra_seconds": 309.3,
+      "chunks": [
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        },
+        {
+          "tokens": 2048,
+          "finish_reason": "length"
+        }
+      ],
+      "tail": "$2 \\to 3 = 2+1$\n$4 \\to 9 = 4+5$? No.\nLet's look at the values:\n$n=13$: $49$ vs $169$. Ratio is $169/49 \\approx 3.44$.\n$169 = 13^2$. $49 = 7^2$.\nIs it possible that $a_n = k \\cdot n$? No.\nLet's look at the pattern of squares.\nIn sequence 2 ($y/x = 3$): $a_{13} = 13^2$.\nIn sequence 1 ($y/x = 2$): $a_{"
+    }
+  ]
+}

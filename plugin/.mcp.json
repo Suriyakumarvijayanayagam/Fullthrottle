@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fullthrottle": {
+      "command": "fullthrottle",
+      "args": ["mcp"]
+    }
+  }
+}

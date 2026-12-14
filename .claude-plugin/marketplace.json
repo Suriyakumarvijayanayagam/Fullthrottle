@@ -1,0 +1,15 @@
+{
+  "name": "fullthrottle",
+  "owner": {
+    "name": "Suriya Kumar Vijayanayagam",
+    "url": "https://github.com/Suriyakumarvijayanayagam"
+  },
+  "description": "FullThrottle: tools for small local language models (MLX, Ollama).",
+  "plugins": [
+    {
+      "name": "fullthrottle",
+      "source": "./plugin",
+      "description": "Use and fix the small language model on your own computer (MLX or Ollama)."
+    }
+  ]
+}

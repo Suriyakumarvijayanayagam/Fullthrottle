@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use FullThrottle or its findings, please cite it as below."
+title: "FullThrottle: Setup Traps That Hide Small LLM Capacity on Consumer Hardware"
+type: software
+authors:
+  - family-names: Vijayanayagam
+    given-names: Suriya Kumar
+    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"   # add after creating your ORCID
+repository-code: "https://github.com/Suriyakumarvijayanayagam/Fullthrottle"
+license: MIT
+version: 0.8.0
+date-released: 2026-12-13
+keywords:
+  - large language models
+  - local inference
+  - test-time compute
+  - Apple Silicon
+  - MLX
+  - Ollama
