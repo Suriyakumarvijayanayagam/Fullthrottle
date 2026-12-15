@@ -2,7 +2,7 @@
 
 Known upstream: ml-explore/mlx-lm#1215; fix proposed in #1887.
 
-Draft for an upstream issue (ml-explore/mlx-lm). Not filed.
+Reported upstream: reproduction posted on ml-explore/mlx-lm#1887.
 
 ## Environment
 
