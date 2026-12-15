@@ -5,7 +5,7 @@
 //! go to stdout; logs go to stderr.
 
 use crate::{client, doctor, ollama, presets, proxy, smart};
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, ensure};
 use serde_json::{Map, Value, json};
 use std::io::{BufRead, Write};
 
@@ -25,7 +25,7 @@ pub fn tools() -> Value {
             "description": "List the model servers running on this computer (MLX on :8080, LM Studio on :1234, \
 Ollama on :11434) and the models each one serves.",
             "inputSchema": {"type": "object", "properties": {
-                "server": {"type": "string", "description": "Only check this server: mlx, lmstudio, ollama, or a URL ending in /v1"}
+                "server": {"type": "string", "description": "Only check this server: mlx, lmstudio, ollama, or a localhost URL ending in /v1"}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
         },
@@ -34,12 +34,10 @@ Ollama on :11434) and the models each one serves.",
             "title": "Check the local model setup",
             "description": "Check this computer and its local model server for the settings that hold small models \
 back: thinking switch, sampling fields, memory, power, Ollama's context size. Returns each check with a fix. \
-Takes about a minute; probe > 0 adds a few minutes per question.",
+Takes about a minute.",
             "inputSchema": {"type": "object", "properties": {
-                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a URL ending in /v1. Default: find one."},
-                "model": {"type": "string", "description": "Model id. Default: the server's first model."},
-                "probe": {"type": "integer", "minimum": 0, "maximum": 5, "default": 0,
-                          "description": "Hard MATH questions to test for cut-offs (each takes minutes)"}
+                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a localhost URL ending in /v1. Default: find one."},
+                "model": {"type": "string", "description": "Model id. Default: the server's first model."}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
         },
@@ -56,7 +54,7 @@ plain reply. Easy questions take seconds; hard ones can take several minutes.",
                          "description": "auto: escalate only when cut off; fast: never think; think: always think"},
                 "max_total": {"type": "integer", "minimum": 256, "maximum": 32768, "default": 8192,
                               "description": "Most tokens the local model may write in total"},
-                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a URL ending in /v1. Default: find one."},
+                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a localhost URL ending in /v1. Default: find one."},
                 "model": {"type": "string", "description": "Model id. Default: the server's first model."}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
@@ -64,9 +62,22 @@ plain reply. Easy questions take seconds; hard ones can take several minutes.",
     ])
 }
 
-fn server_arg(args: &Value) -> Option<String> {
-    args["server"].as_str().map(String::from).or_else(|| std::env::var("FULLTHROTTLE_SERVER").ok())
-        .filter(|s| !s.is_empty())
+/// True if the URL points at this computer. Parsed by ureq itself, so the host checked here is
+/// the host it connects to (`http://127.0.0.1@example.com` is example.com).
+fn is_local(url: &str) -> bool {
+    ureq::get(url).request_url().is_ok_and(|u| matches!(u.host(), "localhost" | "127.0.0.1" | "[::1]"))
+}
+
+/// The server from the tool call or FULLTHROTTLE_SERVER. Every tool gets it here, so prompts
+/// can't be sent to another computer.
+fn server_arg(args: &Value) -> Result<Option<String>> {
+    let server = args["server"].as_str().map(String::from).or_else(|| std::env::var("FULLTHROTTLE_SERVER").ok())
+        .filter(|s| !s.is_empty());
+    if let Some(s) = &server {
+        ensure!(is_local(&doctor::resolve_server(s)), "Refused server \"{s}\": this MCP server only connects to model \
+servers on this computer. Use mlx, lmstudio, ollama, or an http:// URL on localhost, 127.0.0.1 or [::1].");
+    }
+    Ok(server)
 }
 
 fn no_server(server: Option<&str>) -> String {
@@ -76,8 +87,9 @@ fn no_server(server: Option<&str>) -> String {
 }
 
 fn local_models(args: &Value) -> Result<String> {
-    let cands: Vec<(String, String)> = match server_arg(args) {
-        Some(s) => vec![(s.clone(), doctor::resolve_server(&s))],
+    let server = server_arg(args)?;
+    let cands: Vec<(String, String)> = match &server {
+        Some(s) => vec![(s.clone(), doctor::resolve_server(s))],
         None => doctor::SERVERS.iter().map(|(k, u)| (k.to_string(), u.to_string())).collect(),
     };
     let mut out = String::new();
@@ -87,31 +99,26 @@ fn local_models(args: &Value) -> Result<String> {
             out += &format!("{kind} at {base}: {}\n", if ids.is_empty() { "no models".into() } else { ids.join(", ") });
         }
     }
-    Ok(if out.is_empty() { no_server(server_arg(args).as_deref()) } else { out })
+    Ok(if out.is_empty() { no_server(server.as_deref()) } else { out })
 }
 
 fn local_doctor(args: &Value) -> Result<String> {
-    let server = server_arg(args);
+    let server = server_arg(args)?;
     let a = doctor::DoctorArgs {
         python: None, server: server.as_deref(), model: args["model"].as_str(),
-        probe: args["probe"].as_u64().unwrap_or(0).min(5) as usize, max_tokens: 4096,
+        probe: 0, max_tokens: 4096, // no probe here: it downloads its questions (CLI only)
         sampling: presets::get("qwen-think").unwrap(), json: false, share: false, timeout: 1800,
     };
-    let (info, checks, probe) = doctor::collect(&a)?;
-    let mut out = format!("FullThrottle Doctor ({}, {} GB RAM)\n\n{}",
+    let (info, checks, _) = doctor::collect(&a)?;
+    Ok(format!("FullThrottle Doctor ({}, {} GB RAM)\n\n{}",
         info.chip.clone().unwrap_or_else(|| info.arch.clone()), info.ram_gb.map_or("?".into(), |r| r.to_string()),
-        doctor::report(&checks));
-    if probe.is_object() {
-        out += &format!("\n\nBudget probe: {} of {} hard questions cut off at {} tokens.",
-                        probe["cut_off"], probe["questions"], probe["max_tokens"]);
-    }
-    Ok(out)
+        doctor::report(&checks)))
 }
 
 fn ask_local(args: &Value) -> Result<String> {
     let prompt = args["prompt"].as_str().filter(|p| !p.trim().is_empty())
         .ok_or_else(|| anyhow!("prompt is required"))?;
-    let server = server_arg(args);
+    let server = server_arg(args)?;
     let (_, base, ids) = doctor::discover(server.as_deref()).ok_or_else(|| anyhow!(no_server(server.as_deref())))?;
     let model = args["model"].as_str().map(String::from).or_else(|| ids.first().cloned())
         .ok_or_else(|| anyhow!("the server at {base} lists no models; pass model"))?;
@@ -176,9 +183,9 @@ pub fn handle(msg: &Value) -> Option<Value> {
                 None => Err((-32602, format!("unknown tool: {name}"))),
                 Some(Ok(text)) => Ok(json!({"content": [{"type": "text", "text": text}], "isError": false})),
                 Some(Err(e)) => {
-                    let base = server_arg(&args).map(|s| doctor::resolve_server(&s)).unwrap_or_else(|| "the local server".into());
+                    let base = server_arg(&args).ok().flatten().map(|s| doctor::resolve_server(&s)).unwrap_or_else(|| "the local server".into());
                     let raw = format!("{e:#}");
-                    let text = if raw.starts_with("No local model server") || raw.contains("prompt is required") { raw }
+                    let text = if raw.starts_with("No local model server") || raw.starts_with("Refused server") || raw.contains("prompt is required") { raw }
                                else { proxy::friendly_error(&raw, &base) };
                     Ok(json!({"content": [{"type": "text", "text": text}], "isError": true}))
                 }
@@ -243,6 +250,40 @@ mod tests {
         let names: Vec<&str> = r["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["local_models", "local_doctor", "ask_local"]);
         assert_eq!(r["result"]["tools"][2]["inputSchema"]["required"], json!(["prompt"]));
+    }
+
+    #[test]
+    fn only_this_computer_counts_as_local() {
+        for url in ["http://localhost:8080/v1", "http://LOCALHOST/v1", "http://127.0.0.1:11434/v1", "http://[::1]:1234/v1",
+                    "https://localhost/v1"] {
+            assert!(is_local(url), "{url}");
+        }
+        for url in ["http://example.com/v1", "http://192.168.1.5:11434/v1", "http://0.0.0.0:8080/v1", "http://[::2]/v1",
+                    "http://localhost.example.com/v1", "http://127.0.0.1.example.com/v1", "http://127.0.0.1@example.com/v1",
+                    "http://localhost:80@example.com/v1", "http://example.com/#@localhost", "http://example.com\\@127.0.0.1/v1",
+                    "localhost:8080", "nonsense", ""] {
+            assert!(!is_local(url), "{url}");
+        }
+        for (_, url) in doctor::SERVERS {
+            assert!(is_local(url), "{url}");
+        }
+    }
+
+    #[test]
+    fn every_tool_refuses_a_remote_server() {
+        for tool in ["local_models", "local_doctor", "ask_local"] {
+            let r = handle(&json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":tool,
+                "arguments":{"prompt":"hi","server":"http://example.com/v1"}}})).unwrap();
+            assert_eq!(r["result"]["isError"], true, "{tool}");
+            let text = r["result"]["content"][0]["text"].as_str().unwrap();
+            assert!(text.starts_with("Refused server \"http://example.com/v1\""), "{tool}: {text}");
+        }
+    }
+
+    #[test]
+    fn the_doctor_tool_has_no_probe() {
+        let t = tools();
+        assert!(t[1]["inputSchema"]["properties"].get("probe").is_none());
     }
 
     #[test]

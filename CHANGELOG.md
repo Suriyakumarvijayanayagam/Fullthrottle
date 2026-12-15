@@ -3,6 +3,14 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
+## v0.8.4 — 2026-12-15
+
+- `fullthrottle mcp` only connects to this computer: a server URL that isn't on `localhost`, `127.0.0.1` or `[::1]`
+  (from a tool call or `FULLTHROTTLE_SERVER`) is refused with a clear error. The CLI and the proxy still accept any URL.
+- The `local_doctor` MCP tool no longer has `probe`, so the MCP server downloads nothing. `fullthrottle doctor --probe N`
+  is unchanged.
+- Plugin: requirements, example prompts, troubleshooting, test steps and a privacy policy (`plugin/PRIVACY.md`).
+
 ## v0.8.3 — 2026-12-14
 
 - First release archived on Zenodo (no code changes).

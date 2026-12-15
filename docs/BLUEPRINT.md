@@ -85,7 +85,7 @@ stopped, token counts, time), and cut-offs are reported as `finish_reason: "leng
 | `ollama.rs` | Native Ollama backend: think switch, `raw: true` prompts, sampling as options, `num_ctx` = 8,192 |
 | `smart.rs` | Routers (escalate, model, always, never), extend and think escalations, ChatML prompts, probe stop, answer cache |
 | `proxy.rs` | OpenAI-compatible server: routing, pass-through, server-sent events, clear errors |
-| `mcp.rs` | MCP server over stdio: `local_models`, `ask_local`, `local_doctor` |
+| `mcp.rs` | MCP server over stdio: `local_models`, `ask_local`, `local_doctor`; local servers only |
 | `doctor.rs` | System, server, thinking, sampling, Ollama-context and budget-probe checks; memory-safe serve command; `--share` card |
 | `strategies.rs`, `extend.rs` | `ask` strategies (baseline, self-consistency, budget extension, adaptive voting); continuing cut-off replies |
 | `answer.rs`, `dataset.rs`, `presets.rs` | Answer extraction, MATH-500 integer loader, model-card sampling presets |
@@ -173,6 +173,7 @@ The clever ideas failed; the simple one that survived is why the result is belie
 
 | Version | What it added | Tests |
 |---|---|---|
+| v0.8.4 | MCP server only connects to this computer; no downloads from MCP tools | 71 Rust |
 | v0.8 | MCP server, Claude Code plugin; Ollama context check after test requests | 67 Rust |
 | v0.7 | Crash-proof serve, clear errors, one retry, `doctor --share`, CI, Homebrew formula, `serve --draft-model` | 61 Rust |
 | v0.6.1 | Cut-offs reported as `length`; probe stop off by default; full budget for answers after thinking | 56 Rust |

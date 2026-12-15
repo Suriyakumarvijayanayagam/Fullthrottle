@@ -2,7 +2,7 @@
   "name": "fullthrottle",
   "displayName": "FullThrottle",
   "description": "Use and fix the small language model on your own computer (MLX or Ollama): ask it questions with smart token budgets, and find the settings that hold it back.",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "author": {
     "name": "Suriya Kumar Vijayanayagam",
     "url": "https://github.com/Suriyakumarvijayanayagam"
@@ -13,6 +13,7 @@
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/plugin/README.md",
   "supportUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/issues",
+  "privacyPolicyUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/plugin/PRIVACY.md",
   "keywords": [
     "local-llm",
     "mlx",
@@ -23,8 +24,7 @@
   "network": {
     "hosts": [
       "127.0.0.1",
-      "localhost",
-      "huggingface.co"
+      "localhost"
     ]
   }
 }

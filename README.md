@@ -9,7 +9,7 @@ fixes the setup traps, and now **thinks only when a question needs it**, for any
 
 | Folder | What it is | Status |
 |---|---|---|
-| `rust/` | **The tool**: one ~3.5 MB binary. `doctor`, `serve`, `ask`, and the new **`proxy`** | 67 tests (47 unit, 20 end-to-end over HTTP and stdio, incl. a fake Ollama and an MCP client) |
+| `rust/` | **The tool**: one ~3.5 MB binary. `doctor`, `serve`, `ask`, and the new **`proxy`** | 71 tests (50 unit, 21 end-to-end over HTTP and stdio, incl. a fake Ollama and an MCP client) |
 | `plugin/` | **Claude Code plugin**: MCP tools, a skill and `/fullthrottle:local-doctor` | validated with `claude plugin validate --strict` |
 | `python/` | Research harness: benchmarks, recovery, the same Doctor | 43 tests |
 | `mojo/` | 4-bit matrix-vector kernel: CPU (verified on M1) and Apple GPU (compiles for M1; needs Xcode to run) | experiment |
@@ -108,7 +108,8 @@ claude plugin install fullthrottle@fullthrottle
 ```
 
 **Any other MCP client:** add `{"mcpServers": {"fullthrottle": {"command": "fullthrottle", "args": ["mcp"]}}}`
-to its config. Set `FULLTHROTTLE_SERVER` (for example `ollama`) to pin one server.
+to its config. Set `FULLTHROTTLE_SERVER` (for example `ollama`) to pin one server. The MCP server only connects
+to model servers on this computer.
 
 The binary must be on your `PATH` (Homebrew, a release download, or `cargo install --path rust`).
 

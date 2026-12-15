@@ -74,6 +74,22 @@ fn mcp_session_over_stdio() {
 }
 
 #[test]
+fn mcp_refuses_a_remote_server_from_the_environment() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_fullthrottle")).arg("mcp")
+        .env("FULLTHROTTLE_SERVER", "http://192.0.2.1:8080/v1")
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(stdin, "{}", json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"ask_local","arguments":{"prompt":"hi"}}})).unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let r: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(r["result"]["isError"], true);
+    assert!(r["result"]["content"][0]["text"].as_str().unwrap().starts_with("Refused server"));
+    drop(stdin);
+    let _ = child.wait();
+}
+
+#[test]
 fn mcp_reports_a_missing_server_as_a_tool_error() {
     let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_fullthrottle")).arg("mcp")
