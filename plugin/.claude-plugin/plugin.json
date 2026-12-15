@@ -10,6 +10,9 @@
   "homepage": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "repository": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/plugin/README.md",
+  "supportUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/issues",
   "keywords": [
     "local-llm",
     "mlx",
@@ -20,7 +23,8 @@
   "network": {
     "hosts": [
       "127.0.0.1",
-      "localhost"
+      "localhost",
+      "huggingface.co"
     ]
   }
 }

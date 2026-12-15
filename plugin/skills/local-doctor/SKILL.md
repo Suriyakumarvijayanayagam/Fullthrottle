@@ -4,7 +4,7 @@ description: Check the local model setup on this computer and explain how to fix
 disable-model-invocation: true
 ---
 
-Run the `local_doctor` tool from the FullThrottle MCP server. If the user passed arguments, use them: a server name (mlx, ollama, lmstudio or a URL) goes in `server`, a model id in `model`, and a number in `probe` (warn that each probe question takes a few minutes).
+Run the `local_doctor` tool from the FullThrottle MCP server. If the user passed arguments, use them: a server name (mlx, ollama, lmstudio or a URL) goes in `server`, a model id in `model`, and a number in `probe` (warn that each probe question takes a few minutes, and that the first probe downloads the MATH-500 question set from huggingface.co).
 
 Then report:
 
