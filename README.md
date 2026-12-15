@@ -11,6 +11,7 @@ fixes the setup traps, and now **thinks only when a question needs it**, for any
 |---|---|---|
 | `rust/` | **The tool**: one ~3.5 MB binary. `doctor`, `serve`, `ask`, and the new **`proxy`** | 71 tests (50 unit, 21 end-to-end over HTTP and stdio, incl. a fake Ollama and an MCP client) |
 | `plugin/` | **Claude Code plugin**: MCP tools, a skill and `/fullthrottle:local-doctor` | validated with `claude plugin validate --strict` |
+| `directory-plugin/` | Skills-only version for the Claude plugin directory: runs the CLI, no MCP server | validated the same way |
 | `python/` | Research harness: benchmarks, recovery, the same Doctor | 43 tests |
 | `mojo/` | 4-bit matrix-vector kernel: CPU (verified on M1) and Apple GPU (compiles for M1; needs Xcode to run) | experiment |
 | `experiments/smart_think/` | Script comparing never-think, always-think and smart thinking | ready to run |

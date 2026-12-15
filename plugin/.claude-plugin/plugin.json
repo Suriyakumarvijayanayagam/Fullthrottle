@@ -10,9 +10,6 @@
   "homepage": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "repository": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "license": "MIT",
-  "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/plugin/README.md",
-  "supportUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/issues",
   "privacyPolicyUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/plugin/PRIVACY.md",
   "keywords": [
     "local-llm",

@@ -1,0 +1,14 @@
+{
+  "name": "fullthrottle",
+  "description": "Use and fix the small language model on your own computer (MLX or Ollama): ask it questions with smart token budgets, and find the settings that hold it back.",
+  "version": "0.8.4",
+  "author": {
+    "name": "Suriya Kumar Vijayanayagam",
+    "url": "https://github.com/Suriyakumarvijayanayagam"
+  },
+  "homepage": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
+  "repository": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
+  "license": "MIT",
+  "icon": "./icon.png",
+  "privacyPolicyUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/directory-plugin/PRIVACY.md"
+}
