@@ -1,5 +1,5 @@
 {
-  "title": "FullThrottle: Setup Traps That Hide Small LLM Capacity on Consumer Hardware",
+  "title": "FullThrottle: Small Local Models Are Under-Budgeted, Not Weak",
   "upload_type": "software",
   "description": "Measurements and an open-source tool showing that small local language models are held back by their settings rather than their size. On an 8 GB MacBook Air M1, raising the output token limit from 4,096 to 8,192 took Qwen3.5 4B (4-bit) from 71.4% to 87.5% on 56 hard MATH-500 problems; at 4,096 tokens every finished reply was correct and all failures were cut-off replies. Includes a Rust tool (doctor, serve, proxy) and all raw results.",
   "creators": [{"name": "Vijayanayagam, Suriya Kumar"}],

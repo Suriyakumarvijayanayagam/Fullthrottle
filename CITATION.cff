@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use FullThrottle or its findings, please cite it as below."
-title: "FullThrottle: Setup Traps That Hide Small LLM Capacity on Consumer Hardware"
+title: "FullThrottle: Small Local Models Are Under-Budgeted, Not Weak"
 type: software
 authors:
   - family-names: Vijayanayagam
@@ -9,6 +9,7 @@ authors:
 repository-code: "https://github.com/Suriyakumarvijayanayagam/Fullthrottle"
 license: MIT
 version: 0.8.3
+doi: 10.5281/zenodo.25205835
 date-released: 2026-12-14
 keywords:
   - large language models

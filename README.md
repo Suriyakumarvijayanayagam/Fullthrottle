@@ -1,5 +1,7 @@
 # FullThrottle v0.8
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25205835.svg)](https://doi.org/10.5281/zenodo.25205835)
+
 How it works: [docs/BLUEPRINT.md](docs/BLUEPRINT.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
 Small local models are held back by their settings, not their size. FullThrottle finds and
@@ -171,3 +173,9 @@ Or download a binary for macOS arm64 or Linux x86_64 from the
 ```bash
 cd rust && cargo build --release      # binary at rust/target/release/fullthrottle
 ```
+
+## Cite
+
+Suriya Kumar Vijayanayagam. *Small Local Models Are Under-Budgeted, Not Weak: A Harness for 4B Reasoning
+Models on an 8 GB Laptop.* 2026. Software and data: [doi:10.5281/zenodo.25205835](https://doi.org/10.5281/zenodo.25205835).
+See also [`CITATION.cff`](CITATION.cff).

@@ -13,7 +13,7 @@
 \setlength{\emergencystretch}{2em}
 \hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
 \title{Small Local Models Are Under-Budgeted, Not Weak:\\ A Harness for 4B Reasoning Models on an 8\,GB Laptop}
-\author{Suriya Kumar Vijayanayagam\\ \small Independent researcher \quad \url{https://github.com/Suriyakumarvijayanayagam/Fullthrottle}}
+\author{Suriya Kumar Vijayanayagam\\ \small Independent researcher \quad \url{https://github.com/Suriyakumarvijayanayagam/Fullthrottle}\\ \small Software and data: \href{https://doi.org/10.5281/zenodo.25205835}{doi:10.5281/zenodo.25205835}}
 \date{December 2026}
 \begin{document}
 \maketitle
@@ -413,6 +413,6 @@ v0.8 & MCP server, Claude Code plugin, Ollama context check after test requests 
 
 \section{Reproducing}
 \label{app:repro}
-Software: macOS on Apple M1, Python 3.12.16, mlx-lm 0.32.2, Rust stable, FullThrottle 0.8.0, Ollama for the MCP check. Guards: AC power, \texttt{caffeinate}, a watchdog that pauses at 4\,GB of swap, at least 35\,GB of free disk. Harness comparison: start the server with\\ \texttt{fullthrottle serve -{}-model mlx-community/Qwen3.5-4B-4bit -{}-run},\\ then run \texttt{experiments/smart\_think/run\_eval\_v06.sh}; the never/smart/always rows use \texttt{run\_eval.sh}. Every run writes per-question results and raw replies, checkpoints after each question, and can resume. The repository contains the scripts, result files and the reports quoted here.
+Software: macOS on Apple M1, Python 3.12.16, mlx-lm 0.32.2, Rust stable, FullThrottle 0.8.3 (archived at \href{https://doi.org/10.5281/zenodo.25205836}{doi:10.5281/zenodo.25205836}), Ollama for the MCP check. Guards: AC power, \texttt{caffeinate}, a watchdog that pauses at 4\,GB of swap, at least 35\,GB of free disk. Harness comparison: start the server with\\ \texttt{fullthrottle serve -{}-model mlx-community/Qwen3.5-4B-4bit -{}-run},\\ then run \texttt{experiments/smart\_think/run\_eval\_v06.sh}; the never/smart/always rows use \texttt{run\_eval.sh}. Every run writes per-question results and raw replies, checkpoints after each question, and can resume. The repository contains the scripts, result files and the reports quoted here.
 
 \end{document}
