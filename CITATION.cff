@@ -8,7 +8,7 @@ authors:
     # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"   # add after creating your ORCID
 repository-code: "https://github.com/Suriyakumarvijayanayagam/Fullthrottle"
 license: MIT
-version: 0.8.4
+version: 0.8.5
 doi: 10.5281/zenodo.25205835
 date-released: 2026-12-15
 keywords:

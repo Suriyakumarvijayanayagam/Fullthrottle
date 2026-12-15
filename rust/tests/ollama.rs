@@ -110,4 +110,5 @@ fn doctor_detects_ollama_its_small_context_and_the_thinking_trap() {
     assert!(text.contains("ollama at"), "{text}");
     assert!(text.contains("4096-token context"), "{text}");
     assert!(text.contains("312 tokens without the switch, 4 with it"), "{text}");
+    assert!(text.contains("`\"think\": false`") && !text.contains("chat_template_kwargs"), "{text}");
 }

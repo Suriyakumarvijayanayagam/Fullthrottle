@@ -99,7 +99,14 @@ fn local_models(args: &Value) -> Result<String> {
             out += &format!("{kind} at {base}: {}\n", if ids.is_empty() { "no models".into() } else { ids.join(", ") });
         }
     }
-    Ok(if out.is_empty() { no_server(server.as_deref()) } else { out })
+    if out.is_empty() {
+        out = no_server(server.as_deref()) + "\n";
+    }
+    if let Some(s) = &server {
+        out += &format!("Only {s} was checked, because the server argument or FULLTHROTTLE_SERVER limits the check. \
+Other model servers on this computer were not checked and may be running.\n");
+    }
+    Ok(out)
 }
 
 fn local_doctor(args: &Value) -> Result<String> {

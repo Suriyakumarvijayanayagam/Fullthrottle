@@ -1,12 +1,12 @@
 # FullThrottle plugin for Claude Code (skills only)
 
-Lets Claude check the small language model on your own computer, and ask it questions that have a number for an answer.
+Lets Claude use and check the small language model on your own computer.
 
 ## Requirements
 
 1. **Claude Code**, on macOS (Apple Silicon) or Linux (x86_64). The plugin runs terminal commands, so it doesn't work in
    Claude chat.
-2. **The `fullthrottle` command**, version 0.8.4 or newer. The plugin doesn't include or install it:
+2. **The `fullthrottle` command**, version 0.8.5 or newer. The plugin doesn't include or install it:
 
    ```bash
    brew install Suriyakumarvijayanayagam/fullthrottle/fullthrottle
@@ -28,18 +28,17 @@ its Bash tool, and Claude Code asks for your permission first unless you have al
 |---|---|---|
 | `/fullthrottle:local-doctor` | `fullthrottle doctor` | Reads your chip, memory, free disk, power state, Python and mlx-lm setup and model server settings, and sends the model a few short test questions. Changes nothing. |
 | `local-models` | `fullthrottle doctor` | Finds your model server and model |
-| `local-models` | `fullthrottle ask '<question>' --server <mlx, ollama or lmstudio>` | Sends your question to the local model and prints the number it answers |
+| `local-models` | `fullthrottle ask '<question>' --server <mlx, ollama or lmstudio> --raw` | Sends your question to the local model and prints its reply |
 | `local-models` | `ollama list` | Lists your Ollama models, if you ask for all of them |
 
 These commands talk only to the model server on your computer (`127.0.0.1`, ports 8080, 1234 and 11434) and download
 nothing.
 
-**Limit:** `fullthrottle ask` prints only a final number, so the plugin can't show written replies such as explanations.
-
 ## Example prompts
 
 - "Which local model do I have running?"
 - "Ask my local model: what is 17 * 23? Quick answer."
+- "Explain a hash map in two sentences using my local model."
 - "Ask my local model: a train travels at 60 km/h for 2.5 hours. How many km does it go? Then check its answer."
 - `/fullthrottle:local-doctor ollama`
 
@@ -49,7 +48,7 @@ nothing.
 2. Open the Ollama app and get a small model (about 1.4 GB): `ollama pull qwen3:1.7b`
 3. Check that the command works: `fullthrottle doctor --server ollama` should show `model qwen3:1.7b`.
 4. Start Claude Code with the plugin, try the [example prompts](#example-prompts), and allow the `fullthrottle` commands
-   when asked. The two questions should return 391 and 150.
+   when asked. The two maths questions should return 391 and 150.
 
 ## Troubleshooting
 
@@ -60,7 +59,9 @@ nothing.
   use, for example "use Ollama".
 - **Hard questions are slow:** they can take several minutes on a small laptop. Ask for a quick answer, use a smaller
   model, or plug in the charger.
-- **`Answer: none`:** the model gave no number, or ran out of room before it finished.
+- **`unexpected argument '--raw'`:** your `fullthrottle` is older than 0.8.5. Run `brew update && brew upgrade fullthrottle`.
+- **"the reply was cut off":** with MLX or LM Studio, ask Claude to try again with more room (`--max-total`). With Ollama,
+  the prompt and reply share an 8,192-token limit, so ask a smaller question.
 
 ## Privacy
 

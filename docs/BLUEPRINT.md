@@ -173,6 +173,7 @@ The clever ideas failed; the simple one that survived is why the result is belie
 
 | Version | What it added | Tests |
 |---|---|---|
+| v0.8.5 | `ask --raw` for whole replies; Ollama thinking fix; skills-only directory plugin | 75 Rust |
 | v0.8.4 | MCP server only connects to this computer; no downloads from MCP tools | 71 Rust |
 | v0.8 | MCP server, Claude Code plugin; Ollama context check after test requests | 67 Rust |
 | v0.7 | Crash-proof serve, clear errors, one retry, `doctor --share`, CI, Homebrew formula, `serve --draft-model` | 61 Rust |

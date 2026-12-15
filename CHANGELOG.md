@@ -3,6 +3,16 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
+## v0.8.5 — 2026-12-15
+
+- `fullthrottle ask --raw` prints the model's whole reply, with thinking removed, instead of the number in it. It sends
+  the question without the benchmark's "end with Answer: <number>" prompt, and works with `--strategy baseline` or
+  `extend`. Without `--raw`, `ask` is unchanged.
+- Doctor: for Ollama, the thinking-switch fix now says `"think": false`; it used to suggest `chat_template_kwargs`.
+- MCP `local_models` says when `FULLTHROTTLE_SERVER` or the `server` argument limited the check to one server.
+- New skills-only plugin for the Claude directory in `directory-plugin/`; its `local-models` skill uses `ask --raw`, so
+  it can show written answers.
+
 ## v0.8.4 — 2026-12-15
 
 - `fullthrottle mcp` only connects to this computer: a server URL that isn't on `localhost`, `127.0.0.1` or `[::1]`

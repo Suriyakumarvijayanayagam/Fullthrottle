@@ -6,7 +6,7 @@ Lets Claude use and check the small language model on your own computer.
 
 The plugin contains no binary. Install these two things yourself first:
 
-1. **The `fullthrottle` binary on your `PATH`** version 0.8.4 or newer (macOS arm64 or Linux x86_64):
+1. **The `fullthrottle` binary on your `PATH`** version 0.8.5 or newer (macOS arm64 or Linux x86_64):
 
    ```bash
    brew install Suriyakumarvijayanayagam/fullthrottle/fullthrottle

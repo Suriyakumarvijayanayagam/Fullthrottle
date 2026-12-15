@@ -3,6 +3,8 @@
 use std::process::Command;
 use std::thread;
 
+const HASH_MAP: &str = "A hash map stores key-value pairs with average O(1) lookups.\nA hash function picks each key's slot.";
+
 /// Fake model with Qwen3.5's trap: it thinks unless enable_thinking=false is sent,
 /// and its first long answer gets cut off at the token limit.
 fn fake_server() -> String {
@@ -28,6 +30,10 @@ fn fake_server() -> String {
                 let (text, toks, fin) = if q.contains("17 * 23") {
                     if off { ("391".to_string(), 3, "stop") }
                     else { (format!("<think>{}</think>391", "hmm ".repeat(300)), 1160, "stop") }
+                } else if q.contains("hash map") {
+                    (HASH_MAP.to_string(), 40, "stop")
+                } else if q.contains("France") {
+                    ("The capital of France is Paris.".to_string(), 8, "stop")
                 } else if q.contains("Continue exactly") {
                     ("so the total is 12.\nAnswer: 12".to_string(), 300, "stop")
                 } else {
@@ -57,7 +63,7 @@ fn doctor_finds_the_thinking_trap() {
     let (code, out) = run(&["doctor", "--server", &base, "--python", "/nonexistent/python"]);
     assert!(out.contains("Server") && out.contains("fake-4b"), "{out}");
     assert!(out.contains("thinks by default: 1160 tokens without the switch, 3 with it"), "{out}");
-    assert!(out.contains("387x fewer tokens"), "{out}");
+    assert!(out.contains("387x fewer tokens") && out.contains("chat_template_kwargs"), "{out}");
     assert_eq!(code, 0, "warnings only, no failures expected: {out}");
 }
 
@@ -91,6 +97,26 @@ fn ask_baseline_reports_no_answer_when_cut_off() {
     let (_, out) = run(&["ask", "A hard question", "--server", &base, "--strategy", "baseline",
                          "--max-tokens", "4096"]);
     assert!(out.contains("Answer: none"), "{out}");
+}
+
+#[test]
+fn ask_raw_prints_the_whole_written_reply() {
+    let base = fake_server();
+    for strategy in ["baseline", "extend"] {
+        for (q, want) in [("Explain what a hash map is", HASH_MAP), ("Capital of France?", "The capital of France is Paris.")] {
+            let (code, out) = run(&["ask", q, "--server", &base, "--raw", "--strategy", strategy]);
+            assert_eq!((code, out), (0, format!("{want}\n")));
+        }
+    }
+}
+
+#[test]
+fn ask_raw_refuses_voting_and_notes_a_cut_off() {
+    let (code, out) = run(&["ask", "q", "--raw", "--strategy", "sc"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("--raw works with --strategy baseline or extend"), "{out}");
+    let (_, out) = run(&["ask", "A hard question", "--server", &fake_server(), "--raw", "--strategy", "baseline"]);
+    assert!(out.contains("Let me work through") && out.contains("cut off"), "{out}");
 }
 
 #[test]

@@ -1,6 +1,6 @@
 ---
 name: local-models
-description: Use the small language model running on the user's own computer (MLX, Ollama or LM Studio) by running the FullThrottle command line tool. Use when the user asks for a local or offline answer to a maths or number question, wants to check your answer against their local model, or asks which local model they have running.
+description: Use the small language model running on the user's own computer (MLX, Ollama or LM Studio) by running the FullThrottle command line tool. Use when the user asks for a local or offline answer, wants to compare your answer with their local model, or asks which local models they have.
 ---
 
 Run the `fullthrottle` command with the Bash tool. It talks to the model server on the user's computer.
@@ -15,22 +15,23 @@ The `Server` line shows the server and its first model. It takes about a minute,
 
 ## 2. Ask the question
 
+Quick answers:
+
 ```bash
-fullthrottle ask '<question>' --server ollama --strategy extend
+fullthrottle ask '<question>' --server ollama --raw --strategy baseline
+```
+
+Hard questions (long reasoning, multi-step maths, long text), which continue a reply that gets cut off:
+
+```bash
+fullthrottle ask '<question>' --server ollama --raw --strategy extend
 ```
 
 - `--server` is `mlx`, `ollama` or `lmstudio`. Always pass it: the default is `mlx`.
-- `--strategy extend` gives a cut-off reply more room. Use `--strategy baseline` when the user wants a quick answer.
+- Always pass `--raw`: it prints the model's whole reply. Without it, `ask` prints only a number.
 - Add `--model '<id>'` to pick a model other than the first.
 - Put the question in single quotes, and write a single quote inside it as `'\''`, so the shell runs nothing from it.
-
-## Number answers only
-
-`ask` prints one number, like `Answer: 391   (samples: [391], 98 tokens, 4.6s)`. It doesn't print the model's written reply.
-
-- Use it only for questions whose answer is a number.
-- For anything else (explain, write, summarise, yes or no), don't run `ask`: the number it prints would be meaningless. Tell the user this plugin can't show written replies yet, and that they can chat with the model directly, for example with `ollama run <model>` in their own terminal.
-- `Answer: none` means there was no number in the reply, or the reply was cut off.
+- If it says the reply was cut off, tell the user. With MLX or LM Studio, offer to retry with `--strategy extend --max-total 16384`. With Ollama, the prompt and reply share an 8,192-token limit, so suggest a smaller question instead.
 
 ## Rules
 
@@ -41,3 +42,4 @@ fullthrottle ask '<question>' --server ollama --strategy extend
 5. Don't add `--probe` to `doctor`: it downloads a question set from the internet.
 6. If no server is found, tell the user how to start one: open the Ollama app, or run `fullthrottle serve --model mlx-community/Qwen3.5-4B-4bit --run` for MLX.
 7. If the shell says `command not found`, don't install anything. Tell the user to run `brew install Suriyakumarvijayanayagam/fullthrottle/fullthrottle` themselves.
+8. If it says `unexpected argument '--raw'`, the installed version is too old. Tell the user to run `brew update && brew upgrade fullthrottle` themselves.

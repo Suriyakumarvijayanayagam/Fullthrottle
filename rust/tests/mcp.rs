@@ -59,6 +59,7 @@ fn mcp_session_over_stdio() {
     let r = call(json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"local_models","arguments":{}}})).unwrap();
     let text = r["result"]["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("Qwen3.5-4B-4bit") && text.contains(&upstream), "{text}");
+    assert!(text.contains(&format!("Only {upstream} was checked")) && text.contains("were not checked"), "{text}");
 
     let r = call(json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"ask_local",
         "arguments":{"prompt":"What is 6 * 7?"}}})).unwrap();

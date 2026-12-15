@@ -47,16 +47,28 @@ fn messages(system: &str, question: &str) -> Vec<Value> {
     vec![json!({"role": "system", "content": system}), json!({"role": "user", "content": question})]
 }
 
-/// One sample. `extend` = continue cut-off replies up to max_total.
-fn sample(m: &dyn Chat, q: &str, s: &Map<String, Value>, p: &Params, extend: bool) -> Result<Sample> {
-    let msgs = messages(&p.system, q);
-    let (text, tokens, seconds, finish) = if extend {
-        let e = generate(m, &msgs, s, p.chunk, p.max_total, p.mode, "")?;
+/// One reply: (text without thinking, tokens, seconds, finish reason).
+/// `extend` = continue cut-off replies up to max_total.
+fn reply(m: &dyn Chat, msgs: &[Value], s: &Map<String, Value>, p: &Params, extend: bool)
+    -> Result<(String, u64, f64, String)> {
+    Ok(if extend {
+        let e = generate(m, msgs, s, p.chunk, p.max_total, p.mode, "")?;
         (e.text, e.completion_tokens, e.seconds, e.finish_reason)
     } else {
-        let c = m.chat(&msgs, p.max_tokens, s)?;
+        let c = m.chat(msgs, p.max_tokens, s)?;
         (c.text, c.completion_tokens, c.seconds, c.finish_reason)
-    };
+    })
+}
+
+/// The whole reply for `ask --raw`, and whether it was cut off. Sends the question alone: the
+/// benchmark system prompt would make every reply end in "Answer: <number>".
+pub fn raw(m: &dyn Chat, q: &str, s: &Map<String, Value>, p: &Params, extend: bool) -> Result<(String, bool)> {
+    let (text, _, _, finish) = reply(m, &[json!({"role": "user", "content": q})], s, p, extend)?;
+    Ok((text, finish == "length"))
+}
+
+fn sample(m: &dyn Chat, q: &str, s: &Map<String, Value>, p: &Params, extend: bool) -> Result<Sample> {
+    let (text, tokens, seconds, finish) = reply(m, &messages(&p.system, q), s, p, extend)?;
     // a reply cut off at the limit has no final answer: don't let the last-number
     // fallback cast a random intermediate number as a vote
     let answer = if finish == "length" { None } else { extract_answer(&text) };
@@ -229,6 +241,26 @@ pub mod tests {
         let req = &m.requests.borrow()[1].0;
         assert_eq!(req[req.len() - 2]["content"], "working... ");
         assert_eq!(req[req.len() - 1]["role"], "user");
+    }
+
+    #[test]
+    fn raw_returns_the_whole_reply_without_the_number_prompt() {
+        for text in ["A hash map stores key-value pairs with average O(1) lookups.\n\nIt hashes each key to a slot.",
+                     "The capital of France is Paris."] {
+            for ext in [false, true] {
+                let m = Script::new(&[(&format!("<think>maybe 7?</think>{text}"), 40, "stop")]);
+                assert_eq!(raw(&m, "q", &none(), &Params::default(), ext).unwrap(), (text.to_string(), false));
+                assert_eq!(m.requests.borrow()[0].0, [json!({"role": "user", "content": "q"})]);
+            }
+        }
+    }
+
+    #[test]
+    fn raw_extend_joins_chunks_and_baseline_reports_a_cut_off() {
+        let m = Script::new(&[("first half, ", 2048, "length"), ("second half.", 20, "stop")]);
+        assert_eq!(raw(&m, "q", &none(), &Params::default(), true).unwrap(), ("first half, second half.".into(), false));
+        let m = Script::new(&[("first half, ", 2048, "length")]);
+        assert_eq!(raw(&m, "q", &none(), &Params::default(), false).unwrap(), ("first half,".into(), true));
     }
 
     #[test]

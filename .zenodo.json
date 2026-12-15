@@ -5,5 +5,5 @@
   "creators": [{"name": "Vijayanayagam, Suriya Kumar"}],
   "license": "MIT",
   "keywords": ["large language models", "local inference", "test-time compute", "Apple Silicon", "MLX", "Ollama"],
-  "version": "0.8.4"
+  "version": "0.8.5"
 }

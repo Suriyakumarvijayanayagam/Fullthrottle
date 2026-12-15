@@ -126,6 +126,9 @@ enum Cmd {
         /// baseline, sc, extend or ft
         #[arg(long, default_value = "extend", value_parser = ["baseline", "sc", "extend", "ft"])]
         strategy: String,
+        /// Print the model's whole reply instead of the number in it (baseline and extend only)
+        #[arg(long)]
+        raw: bool,
         #[arg(long, default_value_t = 5)]
         n: usize,
         #[arg(long, default_value_t = 8192)]
@@ -186,7 +189,10 @@ fn main() -> anyhow::Result<()> {
                                             max_answer, stable, ..Default::default() },
             })?;
         }
-        Cmd::Ask { question, model, server, preset, strategy, n, max_tokens, chunk, max_total, fast, continue_mode } => {
+        Cmd::Ask { question, model, server, preset, strategy, raw, n, max_tokens, chunk, max_total, fast, continue_mode } => {
+            if raw && !matches!(strategy.as_str(), "baseline" | "extend") {
+                anyhow::bail!("--raw works with --strategy baseline or extend; {strategy} votes on extracted numbers");
+            }
             let base = doctor::resolve_server(&server);
             let model = match model {
                 Some(m) => m,
@@ -197,6 +203,15 @@ fn main() -> anyhow::Result<()> {
             let p = strategies::Params { max_tokens, n, chunk, max_total, fast,
                 mode: if continue_mode == "prefill" { Mode::Prefill } else { Mode::User },
                 ..Default::default() };
+            if raw {
+                let (text, cut_off) = strategies::raw(c.as_ref(), &question, &presets::get(&preset).unwrap(), &p,
+                                                      strategy == "extend")?;
+                println!("{text}");
+                if cut_off {
+                    eprintln!("note: the reply was cut off; raise --max-total (extend) or --max-tokens (baseline)");
+                }
+                return Ok(());
+            }
             let f = strategies::by_name(&strategy).unwrap();
             let o = f(c.as_ref(), &question, &presets::get(&preset).unwrap(), &p)?;
             let votes: Vec<String> = o.samples.iter().map(|s| s.answer.clone().unwrap_or("-".into())).collect();

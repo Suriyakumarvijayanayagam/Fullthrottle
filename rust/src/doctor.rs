@@ -210,7 +210,7 @@ fn no_think() -> Map<String, Value> {
     json!({"chat_template_kwargs": {"enable_thinking": false}}).as_object().cloned().unwrap()
 }
 
-pub fn thinking_check(m: &dyn Chat) -> Vec<Check> {
+pub fn thinking_check(m: &dyn Chat, ollama: bool) -> Vec<Check> {
     use Status::{Fail, Info, Warn};
     let (off, plain) = match (ask_17x23(m, no_think(), 2048), ask_17x23(m, Map::new(), 2048)) {
         (Ok(a), Ok(b)) => (a, b),
@@ -231,9 +231,9 @@ pub fn thinking_check(m: &dyn Chat) -> Vec<Check> {
         c.push(check("Thinking switch", Warn,
             format!("this model thinks by default: {} tokens without the switch, {} with it",
                     plain.completion_tokens, off.completion_tokens),
-            format!("When you want fast answers, make sure your app sends \
-             `chat_template_kwargs: {{\"enable_thinking\": false}}` (preset `qwen-nothink` does): \
-             {:.0}x fewer tokens on this question.",
+            format!("When you want fast answers, make sure your app sends {}: {:.0}x fewer tokens on this question.",
+                    if ollama { "`\"think\": false` to Ollama's API (in `ollama run`, type `/set nothink`)" }
+                    else { "`chat_template_kwargs: {\"enable_thinking\": false}` (preset `qwen-nothink` does)" },
                     plain.completion_tokens as f64 / off.completion_tokens.max(1) as f64)));
     } else {
         c.push(check("Thinking switch", Status::Ok,
@@ -415,7 +415,7 @@ pub fn collect(a: &DoctorArgs) -> anyhow::Result<(SystemInfo, Vec<Check>, Value)
                 Some(m) => {
                     let client = ollama::connect(&base, &m, a.timeout, is_oll, ollama::DEFAULT_NUM_CTX);
                     let client = client.as_ref();
-                    checks.extend(thinking_check(client));
+                    checks.extend(thinking_check(client, is_oll));
                     checks.push(sampling_check(client));
                     if is_oll {
                         // after the test requests above, so the model is loaded and /api/ps shows its context
@@ -463,19 +463,19 @@ mod tests {
     #[test]
     fn thinking_default_on_warns() {
         let m = Script::new(&[("391", 3, "stop"), ("<think>long</think>391", 1160, "stop")]);
-        assert_eq!(status(&thinking_check(&m), "Thinking switch"), Status::Warn);
+        assert_eq!(status(&thinking_check(&m, false), "Thinking switch"), Status::Warn);
     }
 
     #[test]
     fn thinking_switch_ignored_fails() {
         let m = Script::new(&[("<think>x</think>391", 900, "stop"), ("<think>x</think>391", 900, "stop")]);
-        assert_eq!(status(&thinking_check(&m), "Thinking switch"), Status::Fail);
+        assert_eq!(status(&thinking_check(&m, false), "Thinking switch"), Status::Fail);
     }
 
     #[test]
     fn thinking_ok() {
         let m = Script::new(&[("391", 3, "stop"), ("391", 3, "stop")]);
-        assert_eq!(status(&thinking_check(&m), "Thinking switch"), Status::Ok);
+        assert_eq!(status(&thinking_check(&m, false), "Thinking switch"), Status::Ok);
     }
 
     #[test]
