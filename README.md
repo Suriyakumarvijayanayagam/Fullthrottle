@@ -177,5 +177,6 @@ cd rust && cargo build --release      # binary at rust/target/release/fullthrott
 ## Cite
 
 Suriya Kumar Vijayanayagam. *Small Local Models Are Under-Budgeted, Not Weak: A Harness for 4B Reasoning
-Models on an 8 GB Laptop.* 2026. Software and data: [doi:10.5281/zenodo.25205835](https://doi.org/10.5281/zenodo.25205835).
+Models on an 8 GB Laptop.* 2026. Paper (preprint): [doi:10.5281/zenodo.25227557](https://doi.org/10.5281/zenodo.25227557).
+Software and data: [doi:10.5281/zenodo.25205835](https://doi.org/10.5281/zenodo.25205835).
 See also [`CITATION.cff`](CITATION.cff).
