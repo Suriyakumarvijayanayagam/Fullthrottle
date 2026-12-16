@@ -1,6 +1,6 @@
 # mlx_lm.server: "Sequence N has an empty prompt" kills the generation thread
 
-Known upstream: ml-explore/mlx-lm#1215; fix proposed in ml-explore/mlx-lm#1887.
+Known upstream: ml-explore/mlx-lm#1215. Fix: ml-explore/mlx-lm#2193 (supersedes #1887).
 
 ## Environment
 
