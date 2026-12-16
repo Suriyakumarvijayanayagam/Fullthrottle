@@ -9,6 +9,6 @@
   "homepage": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "repository": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle",
   "license": "MIT",
-  "icon": "./icon.png",
+  "icon": ".claude-plugin/icon.png",
   "privacyPolicyUrl": "https://github.com/Suriyakumarvijayanayagam/Fullthrottle/blob/main/directory-plugin/PRIVACY.md"
 }
