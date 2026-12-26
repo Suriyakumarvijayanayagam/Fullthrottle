@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #191919;
+  --muted: #595959;
+  --link: #1757ac;
+  --panel: #f3f3f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #191919;
+    --text: #efefef;
+    --muted: #b0b0b0;
+    --link: #84b9f3;
+    --panel: #262626;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+h1 { font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
+h2 { font-size: 1.2rem; margin-top: 2.25rem; }
+a { color: var(--link); overflow-wrap: anywhere; }
+.author { font-size: 1.15rem; color: var(--text); }
+.byline, .license { color: var(--muted); }
+.pdf {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border-radius: 6px;
+  background: var(--link);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pdf:hover { text-decoration: underline; }
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.875rem;
+}

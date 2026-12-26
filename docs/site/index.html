@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Small Local Models Are Under-Budgeted, Not Weak: A Harness for 4B Reasoning Models on an 8 GB Laptop</title>
+<meta name="description" content="Raising the output limit from 4,096 to 8,192 tokens took Qwen3.5-4B from 71.4% to 87.5% on 56 hard MATH-500 problems, on an 8 GB laptop.">
+<link rel="canonical" href="https://suriyakumarvijayanayagam.github.io/Fullthrottle/">
+
+<!-- Google Scholar -->
+<meta name="citation_title" content="Small Local Models Are Under-Budgeted, Not Weak: A Harness for 4B Reasoning Models on an 8 GB Laptop">
+<meta name="citation_author" content="Vijayanayagam, Suriya Kumar">
+<meta name="citation_publication_date" content="2026/12/15">
+<meta name="citation_pdf_url" content="https://suriyakumarvijayanayagam.github.io/Fullthrottle/fullthrottle-paper.pdf">
+<meta name="citation_doi" content="10.5281/zenodo.25227557">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<h1>Small Local Models Are Under-Budgeted, Not Weak: A Harness for 4B Reasoning Models on an 8&nbsp;GB Laptop</h1>
+<p class="byline"><span class="author">Suriya Kumar Vijayanayagam</span><br>
+Independent researcher · Preprint · <time datetime="2026-12-15">15 December 2026</time></p>
+
+<p><a class="pdf" href="fullthrottle-paper.pdf">Read the paper (PDF, 12 pages)</a></p>
+
+<h2>Abstract</h2>
+<p>People who run small language models on their own laptops often conclude that the models are weak. We show that on an Apple M1 MacBook Air with 8&nbsp;GB of memory, much of the gap comes from settings rather than model size. With Qwen3.5-4B (4-bit, MLX), every failure on 56 hard integer-answer MATH-500 problems at a 4,096-token output limit was a reply that ran out of tokens; every reply that finished was correct. Raising the limit to 8,192 tokens lifted accuracy from 71.4% to 87.5% (exact McNemar <i>p</i>&nbsp;=&nbsp;0.012). We also document a “no-think” mode that still thinks (312 tokens instead of 4 for a one-number answer) and a GPU memory crash fixed by smaller prefill steps. Building on the cut-off finding, we release <em>FullThrottle</em>, an open-source harness: a setup doctor and an OpenAI-compatible proxy that answers without thinking first and gives more room only when a reply is cut off. On 20 MATH problems this scored 85%, against 70% never thinking and 60% always thinking, breaking no question that another mode solved; with 20 questions these differences are not statistically significant. FullThrottle also runs as a Model Context Protocol server and a Claude Code plugin, so agents such as Claude can check and query the user’s local model. We report the ideas that failed: a model-rated difficulty router, an early-stop rule based on agreeing probes, and capping the thinking phase.</p>
+
+<h2>Links</h2>
+<ul>
+<li>Paper: <a href="https://doi.org/10.5281/zenodo.25227557">doi:10.5281/zenodo.25227557</a></li>
+<li>Software and data: <a href="https://doi.org/10.5281/zenodo.25205835">doi:10.5281/zenodo.25205835</a></li>
+<li>Code: <a href="https://github.com/Suriyakumarvijayanayagam/Fullthrottle">github.com/Suriyakumarvijayanayagam/Fullthrottle</a></li>
+</ul>
+
+<h2>Cite (BibTeX)</h2>
+<pre tabindex="0" role="region" aria-label="BibTeX citation"><code>@misc{vijayanayagam2026underbudgeted,
+  title     = {Small Local Models Are Under-Budgeted, Not Weak:
+               A Harness for {4B} Reasoning Models on an 8 {GB} Laptop},
+  author    = {Vijayanayagam, Suriya Kumar},
+  year      = {2026},
+  month     = dec,
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25227557},
+  url       = {https://doi.org/10.5281/zenodo.25227557},
+  note      = {Preprint}
+}</code></pre>
+
+<p class="license">Paper licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+</main>
+</body>
+</html>
