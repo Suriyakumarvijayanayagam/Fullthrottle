@@ -1,0 +1,7 @@
+arm 4096 start 2026-12-26 09:12:09 swap baseline 3454 MB
+GUARD STOP 09:12:09: memory pressure critical
+arm 4096 start 2026-12-26 09:33:01 swap baseline 0 MB
+arm 8192 start 2026-12-26 10:22:19 swap baseline 361 MB
+GUARD STOP 11:35:51: not on AC power
+arm 4096 start 2026-12-26 11:37:14 swap baseline 313 MB
+arm 8192 start 2026-12-26 11:37:14 swap baseline 313 MB
