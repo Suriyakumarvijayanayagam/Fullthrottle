@@ -82,6 +82,9 @@ three modes on the same questions.
 
 - Output limit 4,096 → 8,192 tokens: **71.4% → 87.5%** on 56 hard MATH questions (p = 0.012).
   At 4,096, every reply that finished was correct; all 16 failures were cut off.
+- Coding (HumanEval, 40 problems), thinking on, 4,096 → 8,192 tokens: **82.5% → 90.0%**, 3 fixed,
+  0 broken (p = 0.25, not significant). At 4,096, 6 of 7 failures were cut off while still thinking;
+  3 were still thinking at 8,192. [Report](experiments/coding_budget/REPORT.md)
 - "No-think" mode that keeps thinking: 312 tokens instead of 4 on a one-number answer (78x).
 - 8 GB GPU memory crash fixed with `--prefill-step-size 512`; `serve` also sets `--prompt-cache-size 0`
   to avoid an mlx-lm 0.32 crash when replies are continued.

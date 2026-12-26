@@ -125,6 +125,8 @@ in `experiments/`.
 | Output limit 4k vs 8k | 56 MATH | 71.4% → 87.5%, 10 fixed, 1 broken (p = 0.012) | **Proven** |
 | Continue cut-off replies vs 4k | 56 MATH | 9 fixed, 0 broken (p = 0.004); ties 8k at 49/56 | **Proven**, ties 8k |
 | Failures at 4k | 56 MATH | 16 of 16 were cut-offs; 40 of 40 finished replies correct | Key finding |
+| Coding, output limit 4k vs 8k | 40 HumanEval | 82.5% → 90.0%, 3 fixed, 0 broken (p = 0.25); 3 still thinking at 8k ([report](../experiments/coding_budget/REPORT.md)) | Same direction, not significant |
+| Coding failures at 4k | 40 HumanEval | 6 of 7 were cut off while still thinking; 1 finished but wrong | Mostly matches MATH (16 of 16) |
 | Escalate, extend | 20 GSM8K + 20 MATH | GSM8K 90%; MATH 85% (never 70%), 3 fixed, 0 broken (p = 0.25) | Shown |
 | Escalate, think | 20 GSM8K + 20 MATH | GSM8K 100%; MATH 80%; vs extend 1 fixed, 2 broken at 1.8x the tokens | Shown; thinking cap wastes budget |
 | Always-think | 20 + 20 | GSM8K 95% in 47 min; MATH 60% with cut-offs scored wrong | No gain |
