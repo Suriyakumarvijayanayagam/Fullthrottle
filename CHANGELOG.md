@@ -3,7 +3,7 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
-## Unreleased
+## v0.9.0 — 2026-12-26
 
 - New backend: llama.cpp's `llama-server`, as `llamacpp` in `doctor`, `proxy`, `ask` and `mcp`. It is recognised by its
   `/props` endpoint, so it is told apart from MLX on port 8080. `llamacpp` means port 9931 (llama-server's default since
@@ -11,6 +11,11 @@ for history; v0.8.0 is the first public release.
 - Doctor: checks llama-server's context size per request, says when it is still loading its model, and names the flags
   that fix an ignored thinking switch.
 - A reply that fills llama-server's context is returned as cut off instead of being lost to an error.
+- New experiment, `experiments/coding_budget/`: on 40 HumanEval problems with thinking on, raising the output limit from
+  4,096 to 8,192 tokens took pass@1 from 82.5% to 90.0% (3 fixed, 0 broken; p = 0.25, not significant). At 4,096, 6 of
+  7 failures were cut off while still thinking. Pre-registration, report and all replies are included.
+- Paper landing page for Google Scholar at https://suriyakumarvijayanayagam.github.io/Fullthrottle/, deployed by GitHub
+  Pages from `docs/site/`.
 
 ## v0.8.5 — 2026-12-15
 
