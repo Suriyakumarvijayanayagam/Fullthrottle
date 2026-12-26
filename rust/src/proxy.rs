@@ -163,13 +163,11 @@ impl Handler {
             sc.max_answer = m;
         }
         let key = Cache::key(&model, &messages, &sampling);
-        if self.cfg.cache {
-            if let Some(mut hit) = self.cache.get(&key) {
-                hit.stopped = format!("cache ({})", hit.stopped);
-                hit.seconds = 0.0;
-                log("cache hit".into());
-                return Ok((completion_json(&model, &hit), stream));
-            }
+        if self.cfg.cache && let Some(mut hit) = self.cache.get(&key) {
+            hit.stopped = format!("cache ({})", hit.stopped);
+            hit.seconds = 0.0;
+            log("cache hit".into());
+            return Ok((completion_json(&model, &hit), stream));
         }
         let client = ollama::connect(&self.cfg.upstream, &model, self.cfg.timeout, self.ollama, self.cfg.num_ctx);
         let r = smart::answer(client.as_ref(), &messages, &defaults(sampling.clone(), "qwen-nothink"),

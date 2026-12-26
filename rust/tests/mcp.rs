@@ -41,7 +41,7 @@ fn mcp_session_over_stdio() {
     let mut out = BufReader::new(child.stdout.take().unwrap());
     let mut call = |msg: Value| -> Option<Value> {
         writeln!(stdin, "{msg}").unwrap();
-        if msg.get("id").is_none() { return None; }
+        msg.get("id")?;
         let mut line = String::new();
         out.read_line(&mut line).unwrap();
         Some(serde_json::from_str(&line).unwrap())

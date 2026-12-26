@@ -218,7 +218,7 @@ pub fn run() -> Result<()> {
         let reply = match serde_json::from_str::<Value>(&line) {
             Ok(Value::Array(batch)) => { // older clients may batch
                 let r: Vec<Value> = batch.iter().filter_map(handle).collect();
-                (!r.is_empty()).then(|| Value::Array(r))
+                (!r.is_empty()).then_some(Value::Array(r))
             }
             Ok(msg) => handle(&msg),
             Err(e) => Some(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": format!("parse error: {e}")}})),

@@ -158,7 +158,9 @@ pub fn fullthrottle(m: &dyn Chat, q: &str, s: &Map<String, Value>, p: &Params) -
     Ok(o)
 }
 
-pub fn by_name(name: &str) -> Option<fn(&dyn Chat, &str, &Map<String, Value>, &Params) -> Result<Outcome>> {
+pub type Strategy = fn(&dyn Chat, &str, &Map<String, Value>, &Params) -> Result<Outcome>;
+
+pub fn by_name(name: &str) -> Option<Strategy> {
     Some(match name {
         "baseline" => baseline,
         "sc" => self_consistency,
@@ -174,10 +176,13 @@ pub mod tests {
     use crate::client::Completion;
     use std::cell::RefCell;
 
+    /// One recorded request: (messages, max_tokens, sampling).
+    pub type Request = (Vec<Value>, u64, Map<String, Value>);
+
     /// Scripted fake model: replies (text, tokens, finish_reason) in order; records requests.
     pub struct Script {
         pub replies: RefCell<Vec<(String, u64, String)>>,
-        pub requests: RefCell<Vec<(Vec<Value>, u64, Map<String, Value>)>>,
+        pub requests: RefCell<Vec<Request>>,
     }
 
     impl Script {

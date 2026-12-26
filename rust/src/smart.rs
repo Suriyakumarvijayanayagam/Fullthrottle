@@ -297,10 +297,8 @@ impl Cache {
     pub fn put(&mut self, k: String, v: SmartResult) {
         if self.map.insert(k.clone(), v).is_none() {
             self.order.push_back(k);
-            if self.order.len() > self.cap {
-                if let Some(old) = self.order.pop_front() {
-                    self.map.remove(&old);
-                }
+            if self.order.len() > self.cap && let Some(old) = self.order.pop_front() {
+                self.map.remove(&old);
             }
         }
     }
