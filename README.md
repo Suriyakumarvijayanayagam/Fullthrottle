@@ -1,15 +1,46 @@
-# FullThrottle v0.8
+# FullThrottle
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25205835.svg)](https://doi.org/10.5281/zenodo.25205835)
 
-How it works: [docs/BLUEPRINT.md](docs/BLUEPRINT.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+**Small local models are held back by their settings, not their size. FullThrottle finds the bad settings and fixes them.**
 
-Small local models are held back by their settings, not their size. FullThrottle finds and
-fixes the setup traps, and now **thinks only when a question needs it**, for any local agent.
+![Bar chart: Qwen3.5 4B got 71.4% of 56 hard MATH questions right with a 4,096-token output limit and 87.5% with an 8,192-token limit](docs/img/accuracy-by-token-limit.png)
+
+At 4,096 tokens every reply that finished was correct; all 16 failures were replies cut off mid-solution.
+
+## Quick start
+
+```bash
+brew tap Suriyakumarvijayanayagam/fullthrottle
+brew install fullthrottle
+fullthrottle --version
+```
+
+No Homebrew? See [Install](#install).
+
+## Try the doctor
+
+Start your model in MLX, LM Studio, Ollama or llama.cpp, then run:
+
+```bash
+fullthrottle doctor
+```
+
+It finds the running server, tests its settings and prints a fix for each problem. Example of what it catches: a
+"no-think" mode that kept thinking, using 312 tokens instead of 4.
+
+<!-- TODO: doctor GIF. Record it, save it as docs/img/doctor.gif, then replace this comment with:
+![fullthrottle doctor checking a local model](docs/img/doctor.gif)
+-->
+
+## What's inside
+
+FullThrottle also **thinks only when a question needs it**, for any local agent.
+How it works: [docs/BLUEPRINT.md](docs/BLUEPRINT.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
 
 | Folder | What it is | Status |
 |---|---|---|
-| `rust/` | **The tool**: one ~3.5 MB binary. `doctor`, `serve`, `ask`, and the new **`proxy`** | 75 tests (52 unit, 23 end-to-end over HTTP and stdio, incl. a fake Ollama and an MCP client) |
+| `rust/` | **The tool**: one ~3.5 MB binary. `doctor`, `serve`, `ask`, and the new **`proxy`** | 86 tests (53 unit, 33 end-to-end over HTTP and stdio, incl. a fake Ollama, a fake llama-server and an MCP client) |
 | `plugin/` | **Claude Code plugin**: MCP tools, a skill and `/fullthrottle:local-doctor` | validated with `claude plugin validate --strict` |
 | `directory-plugin/` | Skills-only version for the Claude plugin directory: runs the CLI, no MCP server | validated the same way |
 | `python/` | Research harness: benchmarks, recovery, the same Doctor | 43 tests |
@@ -50,11 +81,12 @@ because too-small limits are the main trap it exists to fix.
 **The thinking path** (`--escalate think`, or `--router model/always`): the model thinks in 512-token chunks until it closes its own think block or reaches `--max-think`, then answers with what's left of `--max-total`.
 
 *Experimental, off by default (`--stable N`):* after each chunk a short probe asks for the
-   answer so far; when two probes in a row agree, thinking stops and the final answer is
-   written. A model that finishes thinking on its own is never cut short; `--max-think` caps it.
-4. **Passed through untouched:** tool calls, requests that set thinking themselves
-   (`enable_thinking`, `reasoning_effort`, `think`), and non-Qwen models (the hard path
-   writes Qwen's ChatML prompt format directly).
+answer so far; when two probes in a row agree, thinking stops and the final answer is
+written. A model that finishes thinking on its own is never cut short; `--max-think` caps it.
+
+**Passed through untouched:** tool calls, requests that set thinking themselves
+(`enable_thinking`, `reasoning_effort`, `think`), and non-Qwen models (the hard path
+writes Qwen's ChatML prompt format directly).
 
 Every response carries a `fullthrottle` field (route, why it stopped, thinking/answer/overhead
 tokens, probe answers, seconds), and the proxy logs one line per request. `stream: true`
