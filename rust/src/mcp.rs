@@ -13,7 +13,7 @@ use std::io::{BufRead, Write};
 pub const VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 pub const INSTRUCTIONS: &str = "FullThrottle connects you to a small language model running on the user's own \
-computer (MLX or Ollama). Use ask_local only when the user asks for a local or offline answer, or to compare \
+computer (MLX, LM Studio, Ollama or llama.cpp). Use ask_local only when the user asks for a local or offline answer, or to compare \
 with the local model; it is slower than you, and hard questions can take several minutes. Use local_doctor \
 when the user's local model seems slow, weak or broken: it finds setup problems and says how to fix them.";
 
@@ -23,9 +23,9 @@ pub fn tools() -> Value {
             "name": "local_models",
             "title": "List local models",
             "description": "List the model servers running on this computer (MLX on :8080, LM Studio on :1234, \
-Ollama on :11434) and the models each one serves.",
+Ollama on :11434, llama.cpp on :9931 or :8080) and the models each one serves.",
             "inputSchema": {"type": "object", "properties": {
-                "server": {"type": "string", "description": "Only check this server: mlx, lmstudio, ollama, or a localhost URL ending in /v1"}
+                "server": {"type": "string", "description": "Only check this server: mlx, lmstudio, ollama, llamacpp, or a localhost URL ending in /v1"}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
         },
@@ -33,10 +33,10 @@ Ollama on :11434) and the models each one serves.",
             "name": "local_doctor",
             "title": "Check the local model setup",
             "description": "Check this computer and its local model server for the settings that hold small models \
-back: thinking switch, sampling fields, memory, power, Ollama's context size. Returns each check with a fix. \
+back: thinking switch, sampling fields, memory, power, Ollama's or llama.cpp's context size. Returns each check with a fix. \
 Takes about a minute.",
             "inputSchema": {"type": "object", "properties": {
-                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a localhost URL ending in /v1. Default: find one."},
+                "server": {"type": "string", "description": "mlx, lmstudio, ollama, llamacpp, or a localhost URL ending in /v1. Default: find one."},
                 "model": {"type": "string", "description": "Model id. Default: the server's first model."}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
@@ -54,7 +54,7 @@ plain reply. Easy questions take seconds; hard ones can take several minutes.",
                          "description": "auto: escalate only when cut off; fast: never think; think: always think"},
                 "max_total": {"type": "integer", "minimum": 256, "maximum": 32768, "default": 8192,
                               "description": "Most tokens the local model may write in total"},
-                "server": {"type": "string", "description": "mlx, lmstudio, ollama, or a localhost URL ending in /v1. Default: find one."},
+                "server": {"type": "string", "description": "mlx, lmstudio, ollama, llamacpp, or a localhost URL ending in /v1. Default: find one."},
                 "model": {"type": "string", "description": "Model id. Default: the server's first model."}
             }},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
@@ -75,15 +75,19 @@ fn server_arg(args: &Value) -> Result<Option<String>> {
         .filter(|s| !s.is_empty());
     if let Some(s) = &server {
         ensure!(is_local(&doctor::resolve_server(s)), "Refused server \"{s}\": this MCP server only connects to model \
-servers on this computer. Use mlx, lmstudio, ollama, or an http:// URL on localhost, 127.0.0.1 or [::1].");
+servers on this computer. Use mlx, lmstudio, ollama, llamacpp, or an http:// URL on localhost, 127.0.0.1 or [::1].");
     }
     Ok(server)
 }
 
 fn no_server(server: Option<&str>) -> String {
+    if let Some(base) = doctor::loading(server) {
+        return format!("No local model server is ready yet: llama-server at {base} is still loading its model. \
+Try again in a minute.");
+    }
     format!("No local model server found{}. Start one with `fullthrottle serve --model mlx-community/Qwen3.5-4B-4bit --run` \
-(MLX) or open Ollama, then try again.",
-        server.map_or(" on ports 8080, 1234 or 11434".to_string(), |s| format!(" at {}", doctor::resolve_server(s))))
+(MLX), open Ollama, or run `llama-server -m <model.gguf> -c 8192 -np 1`, then try again.",
+        server.map_or(" on ports 8080, 1234, 11434 or 9931".to_string(), |s| format!(" at {}", doctor::resolve_server(s))))
 }
 
 fn local_models(args: &Value) -> Result<String> {
@@ -95,7 +99,7 @@ fn local_models(args: &Value) -> Result<String> {
     let mut out = String::new();
     for (kind, base) in cands {
         if let Some(ids) = client::list_models(&base, 2) {
-            let kind = if ollama::is_ollama(&base) { "ollama".to_string() } else { kind };
+            let kind = ollama::Backend::detect(&base).name(kind);
             out += &format!("{kind} at {base}: {}\n", if ids.is_empty() { "no models".into() } else { ids.join(", ") });
         }
     }
@@ -135,8 +139,7 @@ fn ask_local(args: &Value) -> Result<String> {
         messages.push(json!({"role": "system", "content": s}));
     }
     messages.push(json!({"role": "user", "content": prompt}));
-    let is_oll = ollama::is_ollama(&base);
-    let c = ollama::connect(&base, &model, 1800, is_oll, ollama::DEFAULT_NUM_CTX);
+    let c = ollama::connect(&base, &model, 1800, ollama::Backend::detect(&base), ollama::DEFAULT_NUM_CTX);
 
     if !model.to_lowercase().contains("qwen") {
         let r = c.chat(&messages, max_total, &Map::new())?;

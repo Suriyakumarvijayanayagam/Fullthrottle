@@ -94,13 +94,39 @@ impl Chat for OllamaClient {
     }
 }
 
-/// The right backend for a server: native Ollama if it is one, else OpenAI-compatible.
-pub fn connect(base: &str, model: &str, timeout: u64, ollama: bool, num_ctx: u64) -> Box<dyn Chat> {
-    if ollama {
-        Box::new(OllamaClient::new(base, model, timeout, num_ctx))
-    } else {
-        Box::new(crate::client::Client::new(base, model, timeout))
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Backend { OpenAi, Ollama, LlamaCpp }
+
+impl Backend {
+    /// Asks the server what it is: ports don't tell, since MLX and older llama-servers share 8080.
+    pub fn detect(base: &str) -> Self {
+        if is_ollama(base) {
+            Backend::Ollama
+        } else if crate::llamacpp::is_llamacpp(base) {
+            Backend::LlamaCpp
+        } else {
+            Backend::OpenAi
+        }
     }
+
+    /// The name to show; `other` for servers that can't be told apart.
+    pub fn name(self, other: String) -> String {
+        match self {
+            Backend::Ollama => "ollama".into(),
+            Backend::LlamaCpp => "llamacpp".into(),
+            Backend::OpenAi => other,
+        }
+    }
+}
+
+/// The right client for a server: native for Ollama, else OpenAI-compatible.
+pub fn connect(base: &str, model: &str, timeout: u64, backend: Backend, num_ctx: u64) -> Box<dyn Chat> {
+    if backend == Backend::Ollama {
+        return Box::new(OllamaClient::new(base, model, timeout, num_ctx));
+    }
+    let mut c = crate::client::Client::new(base, model, timeout);
+    c.tag_reasoning = backend == Backend::LlamaCpp;
+    Box::new(c)
 }
 
 #[cfg(test)]

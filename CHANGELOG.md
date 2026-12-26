@@ -3,6 +3,15 @@
 All notable changes to FullThrottle. Versions before v0.8.0 were developed privately and are recorded here
 for history; v0.8.0 is the first public release.
 
+## Unreleased
+
+- New backend: llama.cpp's `llama-server`, as `llamacpp` in `doctor`, `proxy`, `ask` and `mcp`. It is recognised by its
+  `/props` endpoint, so it is told apart from MLX on port 8080. `llamacpp` means port 9931 (llama-server's default since
+  October 2026), or 8080 if only that port has one.
+- Doctor: checks llama-server's context size per request, says when it is still loading its model, and names the flags
+  that fix an ignored thinking switch.
+- A reply that fills llama-server's context is returned as cut off instead of being lost to an error.
+
 ## v0.8.5 — 2026-12-15
 
 - `fullthrottle ask --raw` prints the model's whole reply, with thinking removed, instead of the number in it. It sends

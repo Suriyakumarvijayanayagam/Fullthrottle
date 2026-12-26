@@ -18,7 +18,7 @@ The plugin contains no binary. Install these two things yourself first:
    - MLX (Apple Silicon): `fullthrottle serve --model mlx-community/Qwen3.5-4B-4bit --run`
    - Ollama: open the Ollama app, with a model pulled (`ollama pull qwen3.5:4b`)
 
-**The plugin only talks to local model servers on `127.0.0.1`** (ports 8080, 1234 and 11434, or another local port
+**The plugin only talks to local model servers on `127.0.0.1`** (ports 8080, 1234, 11434 and 9931, or another local port
 you set). It needs no account or API key.
 
 ## What you get
@@ -94,7 +94,7 @@ Two things outside the plugin handle the same text:
 
 - **Claude:** the tool call and the local model's answer are part of your Claude conversation, which Anthropic's
   privacy policy covers.
-- **Your model server** (MLX, LM Studio or Ollama) may keep its own logs. Ollama's cloud models (names ending in
+- **Your model server** (MLX, LM Studio, Ollama or llama.cpp) may keep its own logs. Ollama's cloud models (names ending in
   `cloud`) run on Ollama's servers, so choose a downloaded model to keep prompts on your computer.
 
 Full policy: [PRIVACY.md](PRIVACY.md).

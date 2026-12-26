@@ -177,7 +177,11 @@ pub fn answer(model: &dyn Chat, messages: &[Value], sampling: &Map<String, Value
         if cfg.escalation == Escalation::Extend {
             let (mut text, mut tokens, mut finish) = (c.raw, c.completion_tokens, c.finish_reason);
             while finish == "length" && tokens < cfg.max_total {
-                let more = model.complete(&format!("{base}{text}"), cfg.max_total - tokens, sampling)?;
+                let more = match model.complete(&format!("{base}{text}"), cfg.max_total - tokens, sampling) {
+                    // the reply has filled llama-server's context: return it as cut off, don't lose it
+                    Err(e) if crate::llamacpp::context_full(&e) => break,
+                    r => r?,
+                };
                 text += &more.raw;
                 tokens += more.completion_tokens;
                 finish = more.finish_reason;

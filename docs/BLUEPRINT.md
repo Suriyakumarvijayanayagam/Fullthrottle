@@ -30,7 +30,7 @@ held back by their settings, not their size.
 memory-safe MLX server, `proxy` gives any OpenAI-compatible agent the escalate router, `ask` answers one
 question with a chosen strategy, and `mcp` exposes local models to Claude and other MCP clients. A Claude Code
 plugin bundles the MCP server with a skill and a `/fullthrottle:local-doctor` command. Works with MLX,
-LM Studio and Ollama.
+LM Studio, Ollama and llama.cpp.
 
 ## Architecture
 
@@ -51,6 +51,7 @@ flowchart LR
   B --> X["mlx_lm.server :8080"]
   B --> L["LM Studio :1234"]
   B --> O["Ollama :11434"]
+  B --> G["llama-server :9931 or :8080"]
 ```
 
 The binary uses Ollama's native API where it needs control the OpenAI one lacks (the thinking switch, raw
@@ -82,11 +83,12 @@ stopped, token counts, time), and cut-offs are reported as `finish_reason: "leng
 |---|---|
 | `main.rs` | Command line: doctor, serve, proxy, ask, mcp |
 | `client.rs` | OpenAI-compatible client: chat and raw completions, one retry on transient errors, strips thinking |
-| `ollama.rs` | Native Ollama backend: think switch, `raw: true` prompts, sampling as options, `num_ctx` = 8,192 |
+| `ollama.rs` | Native Ollama backend: think switch, `raw: true` prompts, sampling as options, `num_ctx` = 8,192; picks the backend for a server |
+| `llamacpp.rs` | Recognises llama-server, sees that it's still loading, reads its context size; requests use `client.rs` |
 | `smart.rs` | Routers (escalate, model, always, never), extend and think escalations, ChatML prompts, probe stop, answer cache |
 | `proxy.rs` | OpenAI-compatible server: routing, pass-through, server-sent events, clear errors |
 | `mcp.rs` | MCP server over stdio: `local_models`, `ask_local`, `local_doctor`; local servers only |
-| `doctor.rs` | System, server, thinking, sampling, Ollama-context and budget-probe checks; memory-safe serve command; `--share` card |
+| `doctor.rs` | System, server, thinking, sampling, Ollama- and llama.cpp-context and budget-probe checks; memory-safe serve command; `--share` card |
 | `strategies.rs`, `extend.rs` | `ask` strategies (baseline, self-consistency, budget extension, adaptive voting); continuing cut-off replies |
 | `answer.rs`, `dataset.rs`, `presets.rs` | Answer extraction, MATH-500 integer loader, model-card sampling presets |
 
@@ -109,6 +111,7 @@ The doctor exits with code 1 only on a real problem, so it can run in scripts.
 | Output budget (`--probe N`) | Hard questions cut off at the token limit | 71.4% → 87.5% at 4k → 8k | Raise the limit, or use the proxy |
 | Thinking switch | "No-think" still thinking, or a server that ignores the switch | 312 → 4 tokens (MLX); 598 → 4 (Ollama) | `enable_thinking: false` (MLX) or `think: false` (Ollama) |
 | Ollama context | 4,096-token default covers prompt and reply | Long replies overflow it | `OLLAMA_CONTEXT_LENGTH=8192`, or the proxy's `num_ctx` |
+| llama.cpp context | A small `-c`, or one split between slots | Not measured | `-c 8192 -np 1` |
 | Memory / serve | Metal "Insufficient Memory" on 8 GB with no memory warning | Server died mid-run | `--prefill-step-size 512`; `serve` also sets `--prompt-cache-size 0` |
 | Python / mlx-lm | Python 3.9 only gets mlx-lm 0.29.1 | Qwen3.5 fails to load | A Python 3.12 venv; `--python` or `FULLTHROTTLE_PYTHON` |
 | Client timeout | Long answers time out before finishing | 8,192 tokens took 454–457 s | A timeout above about 11 minutes |

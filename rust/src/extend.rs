@@ -61,7 +61,11 @@ pub fn generate(model: &dyn Chat, messages: &[Value], sampling: &Map<String, Val
                 Mode::User => msgs.push(json!({"role": "user", "content": CONTINUE_MSG})),
             }
         }
-        let c: Completion = model.chat(&msgs, budget, &s)?;
+        let c: Completion = match model.chat(&msgs, budget, &s) {
+            // the reply has filled llama-server's context: return it as cut off, don't lose it
+            Err(e) if !raw.is_empty() && crate::llamacpp::context_full(&e) => break,
+            r => r?,
+        };
         raw = join(&raw, &c.raw);
         tokens += c.completion_tokens;
         seconds += c.seconds;

@@ -2,7 +2,8 @@
 //! Every check comes from a problem measured on a MacBook Air M1 (8 GB).
 
 use crate::client::{Chat, list_models};
-use crate::ollama;
+use crate::llamacpp;
+use crate::ollama::{self, Backend};
 use crate::dataset::{INT_SYSTEM, Item};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
@@ -24,13 +25,17 @@ fn check(name: &str, status: Status, detail: impl Into<String>, fix: impl Into<S
     Check { name: name.into(), status, detail: detail.into(), fix: fix.into() }
 }
 
-pub const SERVERS: [(&str, &str); 3] = [
+pub const SERVERS: [(&str, &str); 4] = [
     ("mlx", "http://127.0.0.1:8080/v1"),
     ("lmstudio", "http://127.0.0.1:1234/v1"),
     ("ollama", "http://127.0.0.1:11434/v1"),
+    ("llamacpp", llamacpp::BASE),
 ];
 
 pub fn resolve_server(s: &str) -> String {
+    if s == "llamacpp" {
+        return llamacpp::default_base(&|u: &str| llamacpp::is_llamacpp(u) || llamacpp::loading(u)).to_string();
+    }
     SERVERS.iter().find(|(k, _)| *k == s).map(|(_, u)| u.to_string()).unwrap_or_else(|| s.to_string())
 }
 
@@ -189,7 +194,28 @@ pub fn ollama_context_check(base: &str) -> Check {
     }
 }
 
+/// llama-server reports the context each request gets, with --parallel already accounted for.
+pub fn llamacpp_context_check(base: &str, model: &str) -> Check {
+    let fix = "Restart llama-server with `-c 8192 -np 1` (or a bigger -c). With more than one slot (`-np N`), \
+               -c may be split between them.";
+    match llamacpp::props(base, model).and_then(|v| v["default_generation_settings"]["n_ctx"].as_u64()).filter(|&c| c > 0) {
+        Some(c) if c < 8192 => check("llama.cpp context", Status::Warn,
+            format!("llama-server gives each request a {c}-token context (prompt + reply); long reasoning will be cut off"), fix),
+        Some(c) => check("llama.cpp context", Status::Ok, format!("llama-server gives each request a {c}-token context"), ""),
+        None => check("llama.cpp context", Status::Warn, "couldn't read llama-server's context size", fix),
+    }
+}
+
 // ------------------------------------------------------------------ server
+
+/// The address of a llama-server that is up but still loading its model, if there is one.
+pub fn loading(server: Option<&str>) -> Option<String> {
+    let bases: Vec<String> = match server {
+        Some(s) => vec![resolve_server(s)],
+        None => SERVERS.iter().map(|(_, u)| u.to_string()).collect(),
+    };
+    bases.into_iter().find(|u| llamacpp::loading(u))
+}
 
 pub fn discover(server: Option<&str>) -> Option<(String, String, Vec<String>)> {
     let cands: Vec<(String, String)> = match server {
@@ -226,7 +252,8 @@ pub fn thinking_check(m: &dyn Chat, ollama: bool) -> Vec<Check> {
             format!("with enable_thinking=false the model still used {} tokens for a one-number answer",
                     off.completion_tokens),
             "Your server ignores the switch. Ollama: send `\"think\": false`. LM Studio: turn reasoning \
-             off in the model settings. Or use a non-thinking model."));
+             off in the model settings. llama-server: restart it with `--reasoning off` and without `--no-jinja` \
+             (older builds: `--jinja --reasoning-budget 0`). Or use a non-thinking model."));
     } else if plain.completion_tokens > 200.max(4 * off.completion_tokens) {
         c.push(check("Thinking switch", Warn,
             format!("this model thinks by default: {} tokens without the switch, {} with it",
@@ -400,26 +427,33 @@ pub fn collect(a: &DoctorArgs) -> anyhow::Result<(SystemInfo, Vec<Check>, Value)
     let mut checks = system_checks(&info);
     let mut probe_stats = Value::Null;
     match discover(a.server) {
-        None => checks.push(check("Server", Fail, match a.server {
+        None => checks.push(match loading(a.server) {
+            Some(u) => check("Server", Fail, format!("llama-server at {u} is still loading its model"),
+                "Wait until it has loaded, then run the doctor again."),
+            None => check("Server", Fail, match a.server {
                 Some(s) => format!("no OpenAI-compatible server at {}", resolve_server(s)),
-                None => "no OpenAI-compatible server found on ports 8080, 1234 or 11434".into() },
-            "Start one, e.g. `fullthrottle serve --model mlx-community/Qwen3.5-4B-4bit --run`, or pass --server <url>.")),
+                None => "no OpenAI-compatible server found on ports 8080, 1234, 11434 or 9931".into() },
+                "Start one, e.g. `fullthrottle serve --model mlx-community/Qwen3.5-4B-4bit --run`, or pass --server <url>."),
+        }),
         Some((kind, base, ids)) => {
             let model = a.model.map(String::from).or_else(|| ids.first().cloned());
-            let is_oll = ollama::is_ollama(&base);
-            let kind = if is_oll { "ollama".to_string() } else { kind };
+            let backend = Backend::detect(&base);
+            let is_oll = backend == Backend::Ollama;
+            let kind = backend.name(kind);
             checks.push(check("Server", Status::Ok, format!("{kind} at {base}{}",
                 model.as_ref().map_or(String::new(), |m| format!(", model {m}"))), ""));
             match model {
                 None => checks.push(check("Model", Warn, "server lists no models", "Pass --model <id>.")),
                 Some(m) => {
-                    let client = ollama::connect(&base, &m, a.timeout, is_oll, ollama::DEFAULT_NUM_CTX);
+                    let client = ollama::connect(&base, &m, a.timeout, backend, ollama::DEFAULT_NUM_CTX);
                     let client = client.as_ref();
                     checks.extend(thinking_check(client, is_oll));
                     checks.push(sampling_check(client));
                     if is_oll {
                         // after the test requests above, so the model is loaded and /api/ps shows its context
                         checks.push(ollama_context_check(&base));
+                    } else if backend == Backend::LlamaCpp {
+                        checks.push(llamacpp_context_check(&base, &m));
                     }
                     if a.probe > 0 {
                         let hard: Vec<Item> = crate::dataset::load_math500_int()?

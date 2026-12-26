@@ -13,7 +13,7 @@ Two things outside the plugin handle the same text:
 
 - **Claude:** the command and the local model's answer are part of your Claude conversation, which Anthropic's privacy
   policy covers.
-- **Your model server** (MLX, LM Studio or Ollama) may keep its own logs. Ollama's cloud models (names ending in
+- **Your model server** (MLX, LM Studio, Ollama or llama.cpp) may keep its own logs. Ollama's cloud models (names ending in
   `cloud`) run on Ollama's servers, so choose a downloaded model to keep prompts on your computer.
 
 Questions: open an issue at <https://github.com/Suriyakumarvijayanayagam/Fullthrottle/issues>.

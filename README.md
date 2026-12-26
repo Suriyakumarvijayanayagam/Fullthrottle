@@ -74,6 +74,19 @@ The proxy detects Ollama and uses its native API: `think: false` for easy questi
 `num_ctx = 8192` on every request (`--num-ctx` to change). Ollama's default context is
 4,096 tokens for prompt *and* reply, too small for long reasoning; the Doctor warns about it.
 
+### With llama.cpp
+
+```bash
+llama-server -m <model.gguf> -c 8192 -np 1
+fullthrottle doctor --server llamacpp        # checks the context size and thinking switch
+fullthrottle proxy --upstream llamacpp --port 8090
+```
+
+`llamacpp` means port 9931, llama-server's default since October 2026, or 8080 if only that port has one
+(the older default, shared with MLX). For any other port, pass the URL. FullThrottle recognises
+llama-server by its own `/props` endpoint, not by the port. The context can't be set per request, so `-c`
+has to cover prompt *and* reply; with more than one slot (`-np`), it may be split between them.
+
 **Status:** tested against fake model servers, not yet measured on a real model. The
 evaluation script in `experiments/smart_think/` measures accuracy, tokens and time for all
 three modes on the same questions.

@@ -28,7 +28,7 @@ its Bash tool, and Claude Code asks for your permission first unless you have al
 |---|---|---|
 | `/fullthrottle:local-doctor` | `fullthrottle doctor` | Reads your chip, memory, free disk, power state, Python and mlx-lm setup and model server settings, and sends the model a few short test questions. Changes nothing. |
 | `local-models` | `fullthrottle doctor` | Finds your model server and model |
-| `local-models` | `fullthrottle ask '<question>' --server <mlx, ollama or lmstudio> --raw` | Sends your question to the local model and prints its reply |
+| `local-models` | `fullthrottle ask '<question>' --server <mlx, ollama, lmstudio or llamacpp> --raw` | Sends your question to the local model and prints its reply |
 | `local-models` | `ollama list` | Lists your Ollama models, if you ask for all of them |
 
 These commands talk only to the model server on your computer (`127.0.0.1`, ports 8080, 1234 and 11434) and download
@@ -76,7 +76,7 @@ Two things outside the plugin handle the same text:
 
 - **Claude:** the command and the local model's answer are part of your Claude conversation, which Anthropic's privacy
   policy covers.
-- **Your model server** (MLX, LM Studio or Ollama) may keep its own logs. Ollama's cloud models (names ending in
+- **Your model server** (MLX, LM Studio, Ollama or llama.cpp) may keep its own logs. Ollama's cloud models (names ending in
   `cloud`) run on Ollama's servers, so choose a downloaded model to keep prompts on your computer.
 
 Full policy: [PRIVACY.md](PRIVACY.md).

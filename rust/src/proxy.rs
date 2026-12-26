@@ -1,13 +1,14 @@
 //! OpenAI-compatible proxy: point any local agent at FullThrottle instead of the model
 //! server, and it gets smart thinking with no code changes.
 //!
-//!   agent ──► fullthrottle proxy (:8090) ──► mlx_lm.server / LM Studio / Ollama
+//!   agent ──► fullthrottle proxy (:8090) ──► mlx_lm.server / LM Studio / Ollama / llama-server
 //!
 //! Smart thinking applies to plain chat requests to Qwen-family models. Everything else is
 //! passed through untouched: tool calls, requests that set thinking themselves, other models.
 
 use crate::client::list_models;
-use crate::ollama;
+use crate::llamacpp;
+use crate::ollama::{self, Backend};
 use crate::presets;
 use crate::smart::{self, Cache, SmartConfig, SmartResult};
 use anyhow::{Result, anyhow};
@@ -101,14 +102,14 @@ pub struct Handler {
     cfg: ProxyConfig,
     cache: Cache,
     default_model: Option<String>,
-    ollama: bool,
+    backend: Backend,
 }
 
 impl Handler {
     pub fn new(cfg: ProxyConfig) -> Self {
         let default_model = list_models(&cfg.upstream, 3).and_then(|v| v.into_iter().next());
-        let ollama = ollama::is_ollama(&cfg.upstream);
-        Handler { cfg, cache: Cache::new(256), default_model, ollama }
+        let backend = Backend::detect(&cfg.upstream);
+        Handler { cfg, cache: Cache::new(256), default_model, backend }
     }
 
     /// Returns (status, content type, body).
@@ -142,6 +143,7 @@ impl Handler {
         if self.default_model.is_none() && body["model"].as_str().is_none_or(|m| m.is_empty()) {
             // the model server may have started after the proxy: ask again
             match list_models(&self.cfg.upstream, 3) {
+                None if llamacpp::loading(&self.cfg.upstream) => return Err(anyhow!("Loading model")),
                 None => return Err(anyhow!("upstream not reachable: Connection refused or no answer")),
                 Some(v) => self.default_model = v.into_iter().next(),
             }
@@ -169,7 +171,7 @@ impl Handler {
             log("cache hit".into());
             return Ok((completion_json(&model, &hit), stream));
         }
-        let client = ollama::connect(&self.cfg.upstream, &model, self.cfg.timeout, self.ollama, self.cfg.num_ctx);
+        let client = ollama::connect(&self.cfg.upstream, &model, self.cfg.timeout, self.backend, self.cfg.num_ctx);
         let r = smart::answer(client.as_ref(), &messages, &defaults(sampling.clone(), "qwen-nothink"),
                               &defaults(sampling, "qwen-think"), &sc)?;
         log(format!("{} / {}: think {} + answer {} + overhead {} tokens, {:.1}s, probes {:?}",
@@ -187,10 +189,15 @@ pub fn friendly_error(e: &str, upstream: &str) -> String {
         format!("The model server at {upstream} hit a known mlx-lm 0.32 bug (continuing a fully cached reply) \
                  and stopped generating. Restart it with `fullthrottle serve --model <model> --run`, which sets \
                  --prompt-cache-size 0. Details: {e}")
+    } else if e.contains("Loading model") {
+        format!("llama-server at {upstream} is still loading its model. Try again in a minute. Details: {e}")
+    } else if e.contains("exceed_context_size_error") {
+        format!("The request doesn't fit llama-server's context at {upstream}. Restart it with a bigger one, e.g. \
+                 `-c 8192 -np 1`. Details: {e}")
     } else if e.contains("Connection refused") || e.contains("onnection reset") || e.contains("Connection Failed")
         || e.contains("connection") && e.contains("refused") {
         format!("Can't reach the model server at {upstream}. Start it (`fullthrottle serve --model <model> --run` \
-                 for MLX, or `ollama serve`) and try again. Details: {e}")
+                 for MLX, `ollama serve`, or `llama-server -m <model.gguf> -c 8192 -np 1`) and try again. Details: {e}")
     } else if e.contains("timed out") || e.contains("Timeout") {
         format!("The model server at {upstream} didn't answer in time. Long replies take minutes on small \
                  machines; check it's still running. Details: {e}")
@@ -220,7 +227,7 @@ pub fn run(cfg: ProxyConfig) -> Result<()> {
         let _ = out.flush();
     }
     let mut h = Handler::new(cfg);
-    if h.ollama {
+    if h.backend == Backend::Ollama {
         log(format!("upstream is Ollama: using its native API (think, raw prompts, num_ctx={})", h.cfg.num_ctx));
     }
     for mut req in server.incoming_requests() {
@@ -263,6 +270,8 @@ mod tests {
         let u = "http://127.0.0.1:8080/v1";
         assert!(friendly_error("HTTP 500 ValueError: Sequence 23 has an empty prompt.", u).contains("--prompt-cache-size 0"));
         assert!(friendly_error("upstream: Connection refused (os error 61)", u).contains("Can't reach the model server"));
+        assert!(friendly_error("HTTP 503 {\"error\":{\"message\":\"Loading model\"}}", u).contains("still loading"));
+        assert!(friendly_error("HTTP 400 {\"type\":\"exceed_context_size_error\"}", u).contains("-c 8192"));
         assert!(friendly_error("something else", u).starts_with("Model server error"));
     }
 

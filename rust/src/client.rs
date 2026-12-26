@@ -50,6 +50,9 @@ pub fn strip_think(raw: &str) -> String {
 pub struct Client {
     pub base_url: String,
     pub model: String,
+    /// Put reasoning_content back inside <think> tags in `raw` (llama-server), so it can be told
+    /// from the answer.
+    pub tag_reasoning: bool,
     agent: ureq::Agent,
 }
 
@@ -59,7 +62,7 @@ impl Client {
             .timeout_connect(Duration::from_secs(5))
             .timeout(Duration::from_secs(timeout_secs))
             .build();
-        Client { base_url: base_url.trim_end_matches('/').to_string(), model: model.into(), agent }
+        Client { base_url: base_url.trim_end_matches('/').to_string(), model: model.into(), tag_reasoning: false, agent }
     }
 }
 
@@ -76,7 +79,12 @@ impl Chat for Client {
         }
         let t0 = Instant::now();
         let data = post(&self.agent, &format!("{}/chat/completions", self.base_url), body)?;
-        parse_completion(&data, t0.elapsed().as_secs_f64())
+        let mut c = parse_completion(&data, t0.elapsed().as_secs_f64())?;
+        let msg = &data["choices"][0]["message"];
+        if let Some(r) = msg["reasoning_content"].as_str().filter(|r| self.tag_reasoning && !r.trim().is_empty()) {
+            c.raw = format!("<think>{r}</think>{}", msg["content"].as_str().unwrap_or(""));
+        }
+        Ok(c)
     }
 
     fn complete(&self, prompt: &str, max_tokens: u64, sampling: &Map<String, Value>)

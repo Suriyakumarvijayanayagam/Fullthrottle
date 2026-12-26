@@ -6,6 +6,7 @@ mod client;
 mod dataset;
 mod doctor;
 mod extend;
+mod llamacpp;
 mod mcp;
 mod ollama;
 mod presets;
@@ -32,7 +33,7 @@ enum Cmd {
         /// Python that runs mlx_lm.server (default: $FULLTHROTTLE_PYTHON, $VIRTUAL_ENV, ./.venv, python3)
         #[arg(long)]
         python: Option<String>,
-        /// mlx, lmstudio, ollama or a base URL (default: auto-detect)
+        /// mlx, lmstudio, ollama, llamacpp or a base URL (default: auto-detect)
         #[arg(long)]
         server: Option<String>,
         /// Model id (default: the server's first model)
@@ -76,7 +77,7 @@ enum Cmd {
     },
     /// OpenAI-compatible proxy with smart thinking: point any local agent here
     Proxy {
-        /// Model server behind the proxy: mlx, lmstudio, ollama or a base URL
+        /// Model server behind the proxy: mlx, lmstudio, ollama, llamacpp or a base URL
         #[arg(long, default_value = "mlx")]
         upstream: String,
         #[arg(long, default_value_t = 8090)]
@@ -119,6 +120,7 @@ enum Cmd {
         question: String,
         #[arg(long)]
         model: Option<String>,
+        /// mlx, lmstudio, ollama, llamacpp or a base URL
         #[arg(long, default_value = "mlx")]
         server: String,
         #[arg(long, default_value = "qwen-nothink", value_parser = presets::NAMES)]
@@ -199,7 +201,7 @@ fn main() -> anyhow::Result<()> {
                 None => client::list_models(&base, 3).and_then(|v| v.into_iter().next())
                     .ok_or_else(|| anyhow::anyhow!("no server/model at {base}; pass --model or start a server"))?,
             };
-            let c = ollama::connect(&base, &model, 1800, ollama::is_ollama(&base), ollama::DEFAULT_NUM_CTX);
+            let c = ollama::connect(&base, &model, 1800, ollama::Backend::detect(&base), ollama::DEFAULT_NUM_CTX);
             let p = strategies::Params { max_tokens, n, chunk, max_total, fast,
                 mode: if continue_mode == "prefill" { Mode::Prefill } else { Mode::User },
                 ..Default::default() };
